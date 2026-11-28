@@ -5,9 +5,9 @@ def _c(score):
     return {"barcode": str(score), "score": {"total": score}}
 
 
-def test_no_quality_floor_only_unknown_scores_are_dropped():
-    kept = alt_gates.quality_floor([_c(10), _c(49), _c(50), _c(51), {"barcode": "x", "score": {}}, {"barcode": "y"}])
-    assert [c["barcode"] for c in kept] == ["10", "49", "50", "51"]
+def test_no_quality_floor_and_unknown_scores_are_kept_for_the_ranking():
+    pool = [_c(10), _c(49), {"barcode": "x", "score": {}}, {"barcode": "y"}]
+    assert [c["barcode"] for c in alt_gates.quality_floor(pool)] == ["10", "49", "x", "y"]   # the ranking decides; unknown stays unknown
 
 
 def test_great_already_needs_both_numbers_above_90(monkeypatch):
@@ -24,3 +24,18 @@ def test_mieux_gate_does_not_apply_without_an_index():
     class NoIndex:  # an Open Food Facts client that has no taxonomy index
         pass
     assert alt_gates.mieux_gate(NoIndex(), {"name": "Cola"}, [_c(60)]) is None
+
+
+def test_unscored_same_type_products_follow_the_scored_ones_on_price():
+    """Raw meat often has no nutrition data: the exact same type is still listed, after the scored rows, cheapest first, quality unknown."""
+    from app import engine
+    sub1, sub2 = {"level": 1, "reasons": []}, {"level": 2, "reasons": []}
+    def p(bc, score, sub): return {"barcode": bc, "id": bc, "name": "Gigot d'agneau " + bc, "brand": "B" + bc, "score": {"total": score} if score is not None else {},
+                                   "substitution": sub, "quantity": {"amount": 1000, "unit": "g"}, "nutriments": {"energyKcal100g": 180, "protein100g": 20, "fiber100g": 0}, "categories": [], "soldInFrance": True}
+    orig = {"barcode": "o", "name": "Gigot d'agneau", "brand": "", "score": {}, "nutriments": {"energyKcal100g": 180, "protein100g": 20, "fiber100g": 0}, "categories": []}
+    pool = [p("c1", 70, sub1), p("u2", None, sub1), p("u1", None, sub1), p("u3", None, sub2)]
+    res = engine.rank_best_value(orig, pool, {"c1": 1500, "u1": 1200, "u2": 1800, "u3": 1000}, orig_price=1600)
+    codes = [r["product"]["barcode"] for r in res["items"]]
+    assert codes == ["c1", "u1", "u2"]                       # scored first, then unscored by price; a level-2 neighbour without a score is out
+    u = res["items"][1]
+    assert u["value_score"] is None and u["quality_score"] is None and u["quality_known"] is False and u["better_than_yours"] is None

@@ -771,11 +771,16 @@ def rank_quality(orig: Dict[str, Any], pool: List[Dict[str, Any]], prices: Optio
     return brand_variety(out, lambda r: (r.get("product") or {}).get("brand"), first=10, per=2)
 
 
+OLD_PRICE_FILL_BELOW = 5   # fewer value rows than this with a fresh (90-day) price: older observed prices may fill in
+OLD_PRICE_MAX_DAYS = 365   # ...up to a year old, listed after the fresh ones
+
+
 def rank_best_value(orig: Dict[str, Any], pool: List[Dict[str, Any]], prices: Dict[str, float],
                     orig_price: Optional[float] = None, points: Optional[Dict[str, Any]] = None,
                     estimated: frozenset = frozenset(), orig_estimated: bool = False,
                     lang: str = "fr", max_age_days: int = 90, max_items: int = MAX_SHOWN,
-                    profile: str = valuescore.DEFAULT_PROFILE, budget_cents: Optional[int] = None) -> Dict[str, Any]:
+                    profile: str = valuescore.DEFAULT_PROFILE, budget_cents: Optional[int] = None,
+                    allow_old: bool = False) -> Dict[str, Any]:
     """The primary ranking: one value score per product (valuescore.py), weighted by the shopper's profile.
 
     Eligibility is only what makes a comparison meaningless: no verified price, not a close substitute (level 1-2),
@@ -788,6 +793,7 @@ def rank_best_value(orig: Dict[str, Any], pool: List[Dict[str, Any]], prices: Di
     no_baseline = bool(orig_price is None or orig_estimated)
 
     candidates = []
+    unscored = []   # same type, real price, but no nutrition data: listed after the scored rows, ranked on price only
     for c in pool:
         bc = c.get("barcode")
         if bc == orig.get("barcode") or bc in estimated:
@@ -800,7 +806,7 @@ def rank_best_value(orig: Dict[str, Any], pool: List[Dict[str, Any]], prices: Di
         # it was never seen on a receipt or an Open Prices observation, so using it to decide a ranking would make
         # "verified" meaningless. The age window matches rank_cheapest's (max_age_days, default 90).
         if points is not None:
-            if pt.get("source") == "estimate" or pt.get("stale") or pt.get("derived") or pt.get("approximate"):
+            if pt.get("source") == "estimate" or (pt.get("stale") and not allow_old) or pt.get("derived") or pt.get("approximate"):
                 continue
             from .value import age_days
             ag = age_days(pt.get("date")) if pt.get("date") else None
@@ -813,11 +819,21 @@ def rank_best_value(orig: Dict[str, Any], pool: List[Dict[str, Any]], prices: Di
         if c.get("soldInFrance") is False:
             continue
         c_sc = (c.get("score") or {}).get("total")
-        if c_sc is None:          # no nutrition data at all: there is nothing to rank on
+        if c_sc is None:
+            # No nutrition data (raw meat and fish often have none): no value score can be computed. The exact same type is still a
+            # real, priced alternative, so it is listed after the scored rows on price alone; its quality stays unknown, never 0.
+            if sub.get("level") == 1:
+                unscored.append((c, p, pt))
             continue
         candidates.append((c, c_sc, p, deep_similarity(orig, c), pt))
 
-    if not candidates:
+    if not candidates and not unscored:
+        if not allow_old and points is not None:     # nothing with a fresh price at all: the year-old fill-in still applies
+            old = rank_best_value(orig, pool, prices, orig_price, points, estimated, orig_estimated, lang, max_age_days=OLD_PRICE_MAX_DAYS,
+                                  max_items=max_items, profile=profile, budget_cents=budget_cents, allow_old=True)
+            for r in old["items"]:
+                r.update(price_old=True, confidence="low")
+            return {**old, "no_baseline": no_baseline}
         return {"items": [], "no_baseline": no_baseline, "original_value_score": None, "profile": profile}
 
     # The category reference is the cohort itself: the median unit price of the comparable, priced products (and the scanned one).
@@ -901,6 +917,32 @@ def rank_best_value(orig: Dict[str, Any], pool: List[Dict[str, Any]], prices: Di
     for r in rows:
         r.pop("sub_level", None)
         r.pop("retailer_key", None)
+    ref = med or valuescore.median(p for _, p, _ in unscored) if unscored else None
+    for c, p, pt in sorted(unscored, key=lambda x: x[1]):
+        rp = (p / ref) if ref else None
+        pct = round(abs(1.0 - rp) * 100) if rp else 0
+        rel = tr(lang, "rp_median") if (rp is None or pct < 3) else tr(lang, "rp_cheaper" if rp < 1 else "rp_dearer", p=pct)
+        q_ = c.get("quantity") or {}
+        rows.append({
+            "product": c, "price_per_100_cents": round(p, 1), "similarity": round(deep_similarity(orig, c), 2),
+            "indicators": indicators(c, p), "tradeoffs": [], "why": tr(lang, "rk_unscored", r=rel),
+            "value_score": None, "quality_score": None, "quality_known": False, "affordability_score": None, "efficiency_score": None,
+            "relative_price": round(rp, 3) if rp else None, "budget_fit": None, "confidence": "low", "dominated": False,
+            "better_than_yours": None,
+            "value_detail": {"profile": profile, "nutrition": None, "price_per_100_cents": round(p, 1),
+                             "pack_cents": pt.get("pack_cents") or (round(p * q_["amount"] / 100) if q_.get("amount") else None),
+                             "size": c.get("quantity"), "price_date": pt.get("date"), "nutrition_complete": False},
+            "conf_rank": 0, "price_source": pt if pt else None,
+        })
+    if len(rows) < OLD_PRICE_FILL_BELOW and not allow_old and points is not None:
+        # Too few alternatives with a price from the last 90 days: real observed prices up to a year old fill in, after the fresh
+        # rows, marked price_old and low-confidence (the client shows the date). Never an estimate, never an approximate web hit.
+        seen = frozenset(r["product"]["barcode"] for r in rows)
+        old = rank_best_value(orig, pool, prices, orig_price, points, estimated | seen, orig_estimated, lang, max_age_days=OLD_PRICE_MAX_DAYS,
+                              max_items=max_items, profile=profile, budget_cents=budget_cents, allow_old=True)
+        for r in old["items"]:
+            r.update(price_old=True, confidence="low", better_than_yours=None if r.get("value_score") is None else r.get("better_than_yours"))
+        rows = rows + old["items"]
     return {"items": rows[:max_items], "no_baseline": no_baseline, "original_value_score": orig_val_score, "profile": profile}
 
 

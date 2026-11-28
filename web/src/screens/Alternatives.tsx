@@ -92,8 +92,9 @@ export default function Alternatives() {
     const oq = r?.original?.score?.total;
     if (vp === 'nutrition' && typeof oq === 'number') rows = rows.filter((e) => { const q = e.quality_score ?? e.product?.score?.total; return typeof q === 'number' && q > oq; });
     if (!per.size || fallback) return rows;
+    // Fresh prices first, then year-old fill-ins (price_old); within each, by value score, and an unknown score (no nutrition data) last.
     return rows.filter((e) => per.has(e.product?.barcode)).map((e) => ({ ...e, value_score: per.get(e.product.barcode).value_score, why: per.get(e.product.barcode).why }))
-      .sort((a, b) => b.value_score - a.value_score);
+      .sort((a, b) => (Number(!!a.price_old) - Number(!!b.price_old)) || ((b.value_score ?? -1) - (a.value_score ?? -1)));
   };
   const listOf = (k: string, ignoreChain = false, prof: string = vpSel) => {
     const seen = new Set<string>();

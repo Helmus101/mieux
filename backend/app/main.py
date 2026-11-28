@@ -2252,6 +2252,10 @@ def alternatives(request: Request, background: BackgroundTasks, barcode: str, bo
                 if c["id"] in rejected:
                     continue
                 sub = taxonomy.substitution(orig, c) or {"level": 2, "reasons": ["same Mieux type/category"]}
+                if c.get("mieux_match") == "exact":
+                    # The Mieux taxonomy placed both in the same product type: that is the authority. The older grader often cannot
+                    # read raw cuts ("1/2 gigot d'agneau à rôtir") and would rate them low-confidence, keeping them out of the ranking.
+                    sub = {**sub, "level": 1, "confidence": "high", "reasons": list(sub.get("reasons") or []) + ["same Mieux type"]}
                 kept.append({**c, "substitution": {**sub, "level": min(sub["level"], 2)}})
             peers = kept
         else:

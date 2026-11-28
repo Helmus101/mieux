@@ -133,7 +133,8 @@ def test_similarity_score_does_not_exclude_same_type_substitutes():
 # =====================================================================
 
 def test_stale_and_estimated_prices_rejected_from_cheapest_and_value():
-    """Only observed prices from <= 90 days can qualify for Cheapest or Best Value."""
+    """Cheapest takes only observed prices from <= 90 days. Best Value too, except that with fewer than 5 fresh rows a real observed
+    price up to a year old fills in after them, flagged price_old. An estimate never qualifies."""
     orig = make_product("000", "Yaourt nature", score=65)
     fresh_p = make_product("001", "Yaourt Fresh", score=66)
     stale_p = make_product("002", "Yaourt Stale", score=66)
@@ -157,8 +158,16 @@ def test_stale_and_estimated_prices_rejected_from_cheapest_and_value():
     assert "001" in budget_barcodes
     assert "002" not in budget_barcodes  # Stale (>90 days) rejected
     assert "003" not in budget_barcodes  # Estimate rejected
-    assert "002" not in value_barcodes
     assert "003" not in value_barcodes
+    vals = rankings["value"]
+    assert [r["product"]["barcode"] for r in vals] == ["001", "002"]          # the fresh price first, the 120-day one only as fill-in
+    assert vals[1]["price_old"] is True and vals[1]["confidence"] == "low" and not vals[0].get("price_old")
+    # With 5 fresh alternatives there is no fill-in: the old price stays out.
+    many = [make_product(f"1{i:02d}", f"Yaourt Fresh {i}", score=66) for i in range(5)]
+    pts2 = {**points, **{m["barcode"]: {"source": "open_prices", "date": (today - timedelta(days=10)).isoformat(), "stale": False} for m in many}}
+    r2 = engine.build_rankings(orig, many + [stale_p], {**prices, **{m["barcode"]: 30.0 for m in many}}, orig_price=50.0,
+                               priorities=["value"], mode="similar", lang="fr", match_list=[], points=pts2)
+    assert "002" not in {r["product"]["barcode"] for r in r2["value"]}
 
 
 # =====================================================================

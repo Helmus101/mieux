@@ -72,7 +72,7 @@ class _FakeOff:
 def _cand(bc): return {"barcode": bc, "id": bc}
 
 
-def test_mieux_gate_keeps_the_category_and_prefers_the_exact_type(monkeypatch):
+def test_mieux_gate_prefers_the_exact_type_and_never_widens_to_the_whole_category(monkeypatch):
     from app import main
     cat = "C_20_BOISSONS_SODAS"
     cola = [f"c{i}" for i in range(12)]
@@ -86,7 +86,9 @@ def test_mieux_gate_keeps_the_category_and_prefers_the_exact_type(monkeypatch):
     got = main._mieux_gate(orig, kept)
     assert got is not None and {c["barcode"] for c in got} == set(cola)           # 12 cola: neighbours are not offered; chocolate and unclassified never
     got = main._mieux_gate(orig, [_cand(b) for b in cola[:5] + ["lim", "choc", "unk"]])
-    assert {c["barcode"] for c in got} == set(cola[:5]) | {"lim"}                  # thin type: the category's siblings fill in, nothing outside it
+    assert {c["barcode"] for c in got} == set(cola[:5])                            # 5 of the exact type are a full list: no neighbour
+    got = main._mieux_gate(orig, [_cand(b) for b in cola[:3] + ["lim", "choc", "unk"]])
+    assert {c["barcode"] for c in got} == set(cola[:3])                            # thin type: never widened to the whole category
 
 
 def test_mieux_gate_does_not_apply_to_an_unplaced_product(monkeypatch):

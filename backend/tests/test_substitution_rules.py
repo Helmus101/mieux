@@ -401,7 +401,9 @@ def test_a_120_day_old_price_is_rejected_by_age_alone_even_when_not_flagged_stal
     old["dataQuality"] = {"nutritionComplete": True}
     pts = {old["barcode"]: {"source": "open_prices", "date": (date.today() - timedelta(days=120)).isoformat()}}   # no "stale" key at all
     assert engine.rank_cheapest(orig, [old], {old["barcode"]: 30.0}, 50.0, pts)["items"] == []
-    assert engine.rank_best_value(orig, [old], {old["barcode"]: 30.0}, 50.0, pts)["items"] == []
+    filled = engine.rank_best_value(orig, [old], {old["barcode"]: 30.0}, 50.0, pts)["items"]
+    assert len(filled) == 1 and filled[0]["price_old"] is True      # Best Value: a year-old price fills in a thin list, flagged
+    assert engine.rank_best_value(orig, [old], {old["barcode"]: 30.0}, 50.0, pts, max_age_days=90, allow_old=True)["items"] == []   # age alone still rejects it
     fresh_pts = {old["barcode"]: {"source": "open_prices", "date": (date.today() - timedelta(days=30)).isoformat()}}
     assert engine.rank_cheapest(orig, [old], {old["barcode"]: 30.0}, 50.0, fresh_pts)["items"]
     assert engine.rank_best_value(orig, [old], {old["barcode"]: 30.0}, 50.0, fresh_pts)["items"]

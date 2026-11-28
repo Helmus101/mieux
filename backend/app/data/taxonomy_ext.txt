@@ -705,3 +705,5 @@ T|03_POISSONS_FRUITS_MER_POISSONS_TRANSFORMES|Saumon fumé en morceaux|Smoked sa
 T|22_SURGELES_FRUITS_LEGUMES|Légumes surgelés divers|Other frozen vegetables|€/kg
 T|22_SURGELES_FRUITS_LEGUMES|Fruits surgelés divers|Other frozen fruit|€/kg
 T|04_PRODUITS_LAITIERS_OEUFS_FROMAGES|Gorgonzola, stilton et bleus étrangers|Gorgonzola, stilton and foreign blues|€/kg
+T|05_ALTERNATIVES_VEGETALES_VIANDES_VEGETALES|Steak et morceaux végétaux|Plant-based steaks and pieces|€/kg
+T|06_BOULANGERIE_PAINS_PAINS|Pain italien (focaccia, ciabatta)|Italian bread|€/kg

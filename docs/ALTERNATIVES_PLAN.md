@@ -79,5 +79,32 @@ Gate: C1-C6 pass for >= 95 % of categories.
 - Smoked salmon pieces (brisures, dés, émincés, cœur) are their own type, so a sliced pack is compared with slices.
 - Frozen vegetables and fruit sit in the frozen category, because an ingredient-category type is refused when the name carries a
   form word such as "surgelé".
+- The gate never widens a thin type to its whole category (`alt_gates.mieux_gate`). The exact type (plus the product's own
+  secondary types) wins from 5 candidates; below that only close siblings fill in: `taxonomy.substitution` level 1, level 2 for
+  meat and fish cuts, none for sauces and condiments, and never in another form (grated, sliced, powder). Fewer but right beats ten
+  wrong: the whole-category fallback put fromage frais next to Beaufort and cow's milk next to goat's milk.
+- An exact Mieux-type match is graded level 1 / high confidence: the older grader cannot read raw cuts ("1/2 gigot à rôtir").
+- No quality score (raw meat and fish often have none): the product is still listed when it is the exact type, after the scored
+  rows, ranked on price, quality shown as unknown, never 0 and never "better than yours" (owner's decision, 2026-11-28).
+- Prices older than 90 days: real observed prices up to 12 months old fill in when fewer than 5 alternatives have a fresh one,
+  after the fresh rows, flagged `price_old`, low confidence. Estimates and approximate web prices never rank (owner's decision).
+- Every alternative shown in France has at least one chain; the audit checks it (0 exceptions on 2026-11-28).
+- Audits run in-process with the rate limiter and the paid web price providers switched off: the limiter turned bursts into 429s
+  that looked like empty lists, and the providers spent paid searches.
+- Known latent issue: five type names exist twice in the base taxonomy (Pain sans gluten, Céréales sans gluten, Pâtes sans gluten,
+  Steak haché surgelé, Gnocchi frais); a rule naming one resolves to the first.
+
+## Results (French names, 5 products per category, fresh produce excluded)
+
+| Run | C1 | C2 | C3 | C4 | C5 | All six | Good categories (of 891) |
+|---|---|---|---|---|---|---|---|
+| Start of the precision audit | 80 % | 83 % | 84 % | 85 % | 86 % | 59 % | 554 |
+| Gate fixes | 90 % | 86 % | 90 % | 88 % | 88 % | 65 % | 602 |
+| + naming fixes, re-index, fresh Open Prices | 88 % | 85 % | 88 % | 87 % | 86 % | 62 % | 584 |
+
+The last run is lower because correctly labelled frozen and canned categories (frozen salmon, frozen prawns, canned seafood,
+canned ravioli) lost alternatives that were really the fresh or plain product; their own types have 0-2 priced products on
+Open Prices. That is a price-data gap, not a matching one.
+
 - Re-placing products after a rule change: use `scripts.build_taxonomy_index` (parallel, ~35 min) with a table backup.
   `scripts.reclassify_subset` is for a handful of rare keywords only; common words make it rescan the whole table per keyword.
