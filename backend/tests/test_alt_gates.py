@@ -39,3 +39,10 @@ def test_unscored_same_type_products_follow_the_scored_ones_on_price():
     assert codes == ["c1", "u1", "u2"]                       # scored first, then unscored by price; a level-2 neighbour without a score is out
     u = res["items"][1]
     assert u["value_score"] is None and u["quality_score"] is None and u["quality_known"] is False and u["better_than_yours"] is None
+
+
+def test_only_declared_siblings_fill_a_thin_type():
+    """Beaufort with too few of its own: Comté (declared sibling) fills in; fromage frais (same category, not declared) never does."""
+    sib = alt_gates.siblings_of(["P0309"])           # Beaufort
+    assert "P0308" in sib and "P0310" in sib        # Comté, Gruyère
+    assert not alt_gates.siblings_of(["P0754"])     # quiche lorraine: no declared sibling, so exact type only

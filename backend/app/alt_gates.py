@@ -5,20 +5,44 @@
 
 Every function here is pure: it gets what it needs as arguments (the Open Food Facts client, the scanned product, the candidates).
 """
+import os
 import re
 import unicodedata
+from functools import lru_cache
 from typing import Any, Dict, List, Optional
 
-from . import taxo1000, taxonomy, value_index
+from . import taxo1000, value_index
 
 MIN_ALT_QUALITY = 0       # no quality floor: only a missing score excludes a candidate (see quality_floor)
 MIN_SAME_MIEUX_TYPE = 5   # with at least this many same-type candidates (enough for a full list), no other type is offered
-MAX_SIBLING_LEVEL = 1     # below that, only close siblings fill in: taxonomy.substitution level 1 (same family: Beaufort / Comté)...
-CUT_DEPTS = ("D_02_VIANDES_VOLAILLES", "D_03_POISSONS_FRUITS_MER")   # ...or level 2 for meat and fish, where cuts substitute (gigot / épaule)
-NO_SIBLING_DEPTS = ("D_11_SAUCES_CONDIMENTS",)   # every sauce is its own thing: béchamel is no Worcestershire, whatever the family says
-# A sibling in another form is not a substitute: grated cheese for a block, a powder for a liquid, slices for a whole piece.
+SIBLINGS_FILE = os.path.join(os.path.dirname(__file__), "data", "sibling_types.txt")   # declared groups of interchangeable types
 _FORM_WORDS = re.compile(r"\b(rape|rapee|rapes|grated|shredded|en poudre|powder|tranche|tranches|tranchee|sliced|slices|en des|cubes|des de|emiette|miettes|flakes)\b")
 GREAT_ALREADY = 90        # both the Valeur and the quality score above this: nothing is worth suggesting instead
+
+
+@lru_cache(maxsize=1)
+def _sibling_groups() -> Dict[str, frozenset]:
+    """type id -> the ids of its declared sibling types (app/data/sibling_types.txt, by name_fr; a name used twice maps to both)."""
+    import json
+    nodes = json.load(open(os.path.join(os.path.dirname(__file__), "mieux_taxonomy.json")))["nodes"]
+    by_name: Dict[str, List[str]] = {}
+    for n in nodes:
+        if n.get("node_type") == "product_type":
+            by_name.setdefault(n["name_fr"], []).append(n["id"])
+    out: Dict[str, set] = {}
+    for line in open(SIBLINGS_FILE, encoding="utf-8"):
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        ids = {i for name in line.split("|") for i in by_name.get(name.strip(), [])}
+        for i in ids:
+            out.setdefault(i, set()).update(ids - {i})
+    return {k: frozenset(v) for k, v in out.items()}
+
+
+def siblings_of(types) -> frozenset:
+    g = _sibling_groups()
+    return frozenset(x for t in types for x in g.get(t, ()))
 
 
 def _plain(s: Optional[str]) -> str:
@@ -50,14 +74,12 @@ def mieux_gate(off: Any, orig: Dict[str, Any], kept: List[Dict[str, Any]]) -> Op
     else:
         # A thin type is NOT widened to its whole category: the ranking would then put the cheapest neighbour first (fromage frais for
         # Beaufort, vinaigrette for ketchup, cow's milk for goat's milk). Only a close sibling - same use and form - fills in.
-        max_level = 2 if o.get("department") in CUT_DEPTS else (0 if o.get("department") in NO_SIBLING_DEPTS else MAX_SIBLING_LEVEL)
+        sib = siblings_of(own)
         o_form = set(_FORM_WORDS.findall(_plain(orig.get("name"))))
 
         def close(c: Dict[str, Any]) -> bool:
-            if set(_FORM_WORDS.findall(_plain(c.get("name")))) != o_form:
-                return False
-            sub = taxonomy.substitution(orig, c)
-            return bool(sub) and sub.get("level", 9) <= max_level
+            # Only a declared sibling type fills in, and never in another form (grated for a block, sliced for a piece).
+            return places[c["barcode"]]["type"] in sib and set(_FORM_WORDS.findall(_plain(c.get("name")))) == o_form
         ids = {c["barcode"] for c in exact}
         pool = exact + [{**c, "mieux_match": "sibling"} for c in in_cat if c["barcode"] not in ids and close(c)]
     if o.get("source") == "name" or len(pool) >= 3:

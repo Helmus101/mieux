@@ -1,0 +1,31 @@
+# Declared sibling types: product types a shopper accepts in place of each other.
+# When a scanned product's own type has fewer than alt_gates.MIN_SAME_MIEUX_TYPE priced candidates, only these siblings fill in
+# (never the rest of the category, which put minced beef next to beef fillet and quiche lorraine next to a vegetable quiche).
+# One group per line, type names (name_fr in mieux_taxonomy.json) separated by " | ". Lines starting with # are comments.
+
+# Hard cooked cheeses
+Comté | Beaufort | Gruyère | Emmental | Emmental en bloc | Fromage à pâte pressée cuite
+# Blue cheeses
+Roquefort | Bleu d’Auvergne | Fourme d’Ambert | Gorgonzola, stilton et bleus étrangers | Fromage à pâte persillée | Fromage bleu en portion
+# Lamb roasting joints
+Gigot d’agneau | Épaule d’agneau | Selle d’agneau | Souris d’agneau
+# Beef steaks and premium cuts
+Entrecôte | Faux-filet | Rumsteck | Filet de bœuf | Bavette de bœuf | Côte de bœuf | Steak de bœuf
+# Pork roasts
+Filet mignon de porc | Rôti de porc | Filet de porc
+# Pork chops
+Côte de porc | Échine de porc
+# Fresh sea bass and sea bream
+Bar frais | Dorade fraîche
+# Fresh white fish fillets
+Cabillaud frais | Dos de cabillaud frais | Filet de cabillaud frais | Colin frais | Merlu frais | Lieu noir frais | Églefin frais
+# Fresh salmon
+Saumon frais | Filet de saumon frais | Pavé de saumon frais
+# Cooking and liquid creams
+Crème de cuisson | Crème liquide entière | Crème liquide légère
+# Rustic breads
+Pain au levain | Pain au levain tranché | Pain de campagne | Pain complet | Pain complet tranché
+# Unsalted butters
+Beurre doux | Beurre de baratte | Beurre AOP
+# Salted butters
+Beurre demi-sel | Beurre salé
