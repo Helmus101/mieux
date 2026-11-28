@@ -224,7 +224,7 @@ Ghee	\bghee\b|beurre clarifie	ghee	-
 Œufs durs prêts à consommer	\boeufs? durs?\b|hard boiled eggs?	hard boiled eggs|cooked eggs	\b(aspic|aspics|gelee|jambon|salade)\b
 Blancs d’œufs liquides	\bblancs? d oeufs?\b|egg whites?	egg whites	-
 Jaunes d’œufs liquides	\bjaunes? d oeufs?\b|egg yolks?	egg yolks	-
-Ovoproduits	\b(oeufs? (liquides?|entiers? liquides?|en poudre)|omelette|egg product)\b	egg products|liquid eggs	-
+Ovoproduits	\b(oeufs? (liquides?|entiers? liquides?|en poudre)|omelette|egg product)\b	egg products|liquid eggs	\b(norvegienne|glacee|glace|dessert)\b
 Œufs plein air ou bio	\boeufs?\b.{0,20}\b(plein air|bio|label rouge|fermier|code 0|code 1|poules? (elevees?|en liberte))\b|\bfree range eggs?\b	free range chicken eggs|organic eggs|free range eggs	-
 Œufs frais	^oeufs?\b|\b(\d+ )?oeufs? (frais|extra frais|moyens|gros)\b|\beggs?$|^eggs?\b|\bhuevos\b|\beier\b	eggs|chicken eggs|fresh eggs|hen eggs	\b(chocolat|choco|praline|smarties|paques|bonbons?|mini|sucre|marzipan|creme|caille|mayonnaise|brouilles|durs|dur)\b
 Kéfir de lait	\bkefir\b	kefirs?	-
@@ -414,7 +414,7 @@ Joue de bœuf	\bjoue de boeuf\b	-	\b(sauce|soupe|pizza|salade|sandwich|burger|ch
 Queue de bœuf	\bqueue de boeuf\b|\boxtail\b	-	\b(sauce|soupe|pizza|salade|sandwich|burger|chips|chat|chien|croquettes?|bouillon|nouilles|riz|curry|wrap|tarte|quiche|gratin|saveur|arome|aromatise|cube|assaisonnement|epice|marinade|jus de|boite|conserve|cuisine|parfum|flavou?r|flavored|ravioli|lasagne|pates|petit pot|bebe|nems?|samoussas?|beignets?|bouchees?|feuillete|friands?|tourte|rillettes?|terrine|pate|mousse|plat)\b
 Foie de bœuf	\bfoie de boeuf\b	-	\b(sauce|soupe|pizza|salade|sandwich|burger|chips|chat|chien|croquettes?|bouillon|nouilles|riz|curry|wrap|tarte|quiche|gratin|saveur|arome|aromatise|cube|assaisonnement|epice|marinade|jus de|boite|conserve|cuisine|parfum|flavou?r|flavored|ravioli|lasagne|pates|petit pot|bebe|nems?|samoussas?|beignets?|bouchees?|feuillete|friands?|tourte|rillettes?|terrine|pate|mousse|plat)\b
 Langue de bœuf	\blangue de boeuf\b|\blangue de veau\b	-	\b(sauce|soupe|pizza|salade|sandwich|burger|chips|chat|chien|croquettes?|bouillon|nouilles|riz|curry|wrap|tarte|quiche|gratin|saveur|arome|aromatise|cube|assaisonnement|epice|marinade|jus de|boite|conserve|cuisine|parfum|flavou?r|flavored|ravioli|lasagne|pates|petit pot|bebe|nems?|samoussas?|beignets?|bouchees?|feuillete|friands?|tourte|rillettes?|terrine|pate|mousse|plat)\b
-Escalope de veau	\bescalope de veau\b|\bveal escalope\b|\bschnitzel\b|\bescalope (milanaise|viennoise)\b	veal escalopes	\b(sauce|soupe|pizza|salade|sandwich|burger|chips|chat|chien|croquettes?|bouillon|nouilles|riz|curry|wrap|tarte|quiche|gratin|saveur|arome|aromatise|cube|assaisonnement|epice|marinade|jus de|boite|conserve|cuisine|parfum|flavou?r|flavored|ravioli|lasagne|pates|petit pot|bebe|nems?|samoussas?|beignets?|bouchees?|feuillete|friands?|tourte|rillettes?|terrine|pate|mousse|plat)\b
+Escalope de veau	\bescalope de veau\b|\bveal escalope\b|\bschnitzel\b|\bescalope (milanaise|viennoise)\b	veal escalopes	\b(sauce|soupe|pizza|salade|sandwich|burger|chips|chat|chien|croquettes?|bouillon|nouilles|riz|curry|wrap|tarte|quiche|gratin|saveur|arome|aromatise|cube|assaisonnement|epice|marinade|jus de|boite|conserve|cuisine|parfum|flavou?r|flavored|ravioli|lasagne|pates|petit pot|bebe|nems?|samoussas?|beignets?|bouchees?|feuillete|friands?|tourte|rillettes?|terrine|pate|mousse|plat|schnitzel|vegetal|vegetale|vegan|garden gourmet|soja)\b
 Côte de veau	\bcotes? de veau\b|\bcotelette de veau\b|\bveal chops?\b|\bveal cutlet\b	-	\b(sauce|soupe|pizza|salade|sandwich|burger|chips|chat|chien|croquettes?|bouillon|nouilles|riz|curry|wrap|tarte|quiche|gratin|saveur|arome|aromatise|cube|assaisonnement|epice|marinade|jus de|boite|conserve|cuisine|parfum|flavou?r|flavored|ravioli|lasagne|pates|petit pot|bebe|nems?|samoussas?|beignets?|bouchees?|feuillete|friands?|tourte|rillettes?|terrine|pate|mousse|plat)\b
 Rôti de veau	\brot[iî] (de )?veau\b|\bveal roast\b|\bnoix de veau\b|\bsous noix de veau\b|\bquasi de veau\b	veal roasts	\b(sauce|soupe|pizza|salade|sandwich|burger|chips|chat|chien|croquettes?|bouillon|nouilles|riz|curry|wrap|tarte|quiche|gratin|saveur|arome|aromatise|cube|assaisonnement|epice|marinade|jus de|boite|conserve|cuisine|parfum|flavou?r|flavored|ravioli|lasagne|pates|petit pot|bebe|nems?|samoussas?|beignets?|bouchees?|feuillete|friands?|tourte|rillettes?|terrine|pate|mousse|plat)\b
 Blanquette et sauté de veau	\b(blanquette|saute|sauté|colin|tendron) (de )?veau\b|\bveau (a braiser|a mijoter|saute)\b|\bepaule de veau\b|\bpoitrine de veau\b	-	\b(sauce|soupe|pizza|salade|sandwich|burger|chips|chat|chien|croquettes?|bouillon|nouilles|riz|curry|wrap|tarte|quiche|gratin|saveur|arome|aromatise|cube|assaisonnement|epice|marinade|jus de|boite|conserve|cuisine|parfum|flavou?r|flavored|ravioli|lasagne|pates|petit pot|bebe|nems?|samoussas?|beignets?|bouchees?|feuillete|friands?|tourte|rillettes?|terrine|pate|mousse|plat)\b
@@ -477,7 +477,7 @@ Fromage fondu et spécialité fromagère	\bcancoillotte\b	-	-
 Crème dessert vanille	\bcreme (anglaise|patissiere)\b	-	\b(preparation|poudre|sachet|melange)\b
 Viande de bœuf non précisée	\bplats? de cotes\b.{0,12}\bboeuf\b	-	-
 Côte de veau	\b(cotelettes?|cotes?) de veau\b	-	-
-Escalope de veau	\bescalopes? de veau\b	-	\b(pane|panee|cordon)\b
+Escalope de veau	\bescalopes? de veau\b	-	\b(pane|panee|cordon|schnitzel|vegetal|vegetale|vegan|garden gourmet|soja)\b
 Pancetta	\bguanciale\b	-	-
 Églefin frais	\b(eglefin|haddock)\b	haddocks?|eglefin	-
 Bar frais	\b(filets? de bar|bar entier|bars? de ligne|loup de mer)\b	-	-
@@ -531,14 +531,14 @@ Crème liquide légère	\b(single|light) cream\b|\bliquid single cream\b	-	-
 Crème liquide entière	\b(double|heavy|heavy whipping|whipping|liquid double) cream\b	-	-
 Crème dessert vanille	\b(vanilla|fresh) custard\b|\bpastry cream\b	-	\b(powder|mix)\b
 Crème dessert chocolat	\bchocolate (pudding|custard)\b	-	-
-Escalope de veau	\bveal (cutlets?|escalopes?)\b	-	-
+Escalope de veau	\bveal (cutlets?|escalopes?)\b	-	\b(schnitzel|vegetal|vegetale|vegan|garden gourmet|soja)\b
 Veau haché	\bveal mince\b|\bground veal\b	-	-
 Burger et steak préparé	\b(beef|chicken|turkey|pork|lamb) burgers?\b	-	\b(bun|buns|sandwich|frozen|vegan|plant|veggie)\b
 Jambon cuit non précisé	\bsmoked ham\b	-	-
 Jambon de Parme	\bparma ham\b|\bprosciutto di parma\b	-	-
 Filet de saumon surgelé	\bfrozen\b.{0,30}\bsalmon\b	-	-
 Filet de cabillaud surgelé	\bfrozen\b.{0,30}\bcod\b	-	-
-Crevettes surgelées	\bfrozen\b.{0,30}\b(shrimps?|prawns?)\b	-	-
+Crevettes surgelées	\bfrozen\b.{0,30}\b(shrimps?|prawns?)\b	-	\b(bouchees?|nems?|raviolis?|dim sums?|gyozas?|porc)\b
 Moules surgelées	\bfrozen\b.{0,30}\bmussels\b	-	-
 Petits pois surgelés	\bfrozen\b.{0,30}\b(green )?peas\b	-	-
 Haricots verts surgelés	\bfrozen\b.{0,30}\bgreen beans\b	-	-
@@ -603,7 +603,7 @@ Pain italien (focaccia, ciabatta)	\b(focaccia|focaccias|ciabatta|ciabattas)\b	-	
 Sandwich jambon-fromage ou jambon-beurre	\bbaguette\b.{0,10}\bjambon\b|\bjambon beurre\b	-	-
 Sole fraîche	\b(filets? de )?soles?\b	-	\b(pommes? de terre|meuniere sauce|surgel)\b
 Œufs frais	\boeufs? de cane\b	-	-
-Ovoproduits	\boeufs? brouilles?\b	-	-
+Ovoproduits	\boeufs? brouilles?\b	-	\b(norvegienne|glacee|glace|dessert)\b
 Salade composée traiteur	\boeufs? mayonnaise\b	-	-
 Biscuits fourrés à la crème ou aux noisettes	^\s*biscuits? fourres?\s*$	-	-
 Bonbons chocolatés et dragéifiés	\bbonbons?\b.{0,12}\bchocolat\b	-	-
@@ -613,11 +613,13 @@ Bouchées, nems et beignets surgelés	\braviolis? chinois\b|\bgyozas?\b|\bdim su
 Filet de saumon surgelé	\bsaumon\b.{0,30}\b(surgele|surgelee|surgeles|surgelees|congele|congelee|congeles)\b	-	-
 Filet de cabillaud surgelé	\bcabillaud\b.{0,30}\b(surgele|surgelee|surgeles|surgelees|congele|congelee|congeles)\b	-	-
 Steak haché surgelé	\bsteaks? haches?\b.{0,30}\b(surgele|surgelee|surgeles|surgelees|congele|congelee|congeles)\b	-	-
-Crevettes surgelées	\bcrevettes?\b.{0,30}\b(surgele|surgelee|surgeles|surgelees|congele|congelee|congeles)\b	-	-
+Crevettes surgelées	\bcrevettes?\b.{0,30}\b(surgele|surgelee|surgeles|surgelees|congele|congelee|congeles)\b	-	\b(bouchees?|nems?|raviolis?|dim sums?|gyozas?|porc)\b
 Parmentier de poisson	\bparmentier de poisson\b	-	-
 Fruits de mer en conserve	\b(crevettes?|moules?|poulpes?)\b.{0,15}\b(en conserve|en boite|au naturel)\b	-	-
 Plat cuisiné en conserve non précisé	\bpoulet en conserve\b	-	-
 Margarine	\bmargarines?\b|\btournesol doux\b|\bpro activ\b|\bfruit d or\b|\bastra\b	margarines?	\b(biscuits?|gateaux?|cake|brioche|patisserie|feuillete|croissants?)\b
+Bouchées, nems et beignets surgelés	\bbouchees?\b.{0,20}\b(crevettes?|porc|poulet|vapeur)\b	-	-
+Pâtes cuisinées prêtes à consommer	\bzapetti\b	-	-
 Saumon fumé en morceaux	\b(saumon|salmon)\b.{0,25}\b(fume|fumee|smoked)\b.{0,25}\b(brisures?|chutes?|des|lardons?|eminces?|morceaux|miettes|cubes?|tronçons|coeur)\b|\b(brisures?|chutes?|des|lardons?|eminces?|morceaux|miettes|cubes?|coeur) (de |d )?(saumon|salmon)\b.{0,25}\b(fume|fumee|smoked)\b|\b(brisures?|chutes?|lardons?|eminces?) de saumon\b|\bcoeur de (filet (de )?)?saumon\b	smoked salmon (pieces|trimmings|offcuts)	\b(sauce|soupe|pizza|salade|sandwich|burger|chips|chat|chien|croquettes?|bouillon|nouilles|riz|curry|wrap|tarte|quiche|gratin|saveur|arome|aromatise|cube|assaisonnement|epice|marinade|jus de|cuisine|parfum|flavou?r|flavored|ravioli|lasagne|pates|petit pot|bebe|nems?|samoussas?|beignets?|bouchees?|feuillete|friands?|tourte|rillettes?|terrine|pate|mousse|plat|vegetal|vegan|vegetarien)\b
 Saumon fumé tranché	\bsaumon\b.{0,12}\b(fume|fumé)\b.{0,12}(tranche|tranches|sl|sliced)|\b(smoked salmon)\b.{0,12}slices?|\btranches? de saumon fume\b	sliced smoked salmons|smoked salmon slices	\b(sauce|soupe|pizza|salade|sandwich|burger|chips|chat|chien|croquettes?|bouillon|nouilles|riz|curry|wrap|tarte|quiche|gratin|saveur|arome|aromatise|cube|assaisonnement|epice|marinade|jus de|cuisine|parfum|flavou?r|flavored|ravioli|lasagne|pates|petit pot|bebe|nems?|samoussas?|beignets?|bouchees?|feuillete|friands?|tourte|rillettes?|terrine|pate|mousse|plat|vegetal|vegan|vegetarien)\b
 Saumon fumé	\bsaumon\b.{0,15}\b(fume|fumé|fumee|sauvage fume|smoked|gravlax)\b|\bsmoked salmon\b|\bsalmon smoked\b|(?<!paves de )(?<!pave de )(?<!filet de )(?<!filets de )(?<!dos de )(?<!darne de )\bsaumon d ecosse\b|\bsaumon de norvege fume\b|\bsaumon atlantique fume\b|\bgrav(lax|ad lax)\b|\blachs\b.{0,10}\b(rauch|geraeuchert)\b	smoked salmons|smoked-salmons	\b(sauce|soupe|pizza|salade|sandwich|burger|chips|chat|chien|croquettes?|bouillon|nouilles|riz|curry|wrap|tarte|quiche|gratin|saveur|arome|aromatise|cube|assaisonnement|epice|marinade|jus de|cuisine|parfum|flavou?r|flavored|ravioli|lasagne|pates|petit pot|bebe|nems?|samoussas?|beignets?|bouchees?|feuillete|friands?|tourte|rillettes?|terrine|pate|mousse|plat|vegetal|vegan|vegetarien)\b
@@ -1264,7 +1266,7 @@ Pickles de légumes	\bpickles?\b|\blegumes? (au vinaigre|marines?)\b|\bachards?\
 Macédoine de légumes	\bmacedoine\b|\bjardiniere\b|\bmelange de legumes? (conserve|boite)\b	mixed vegetables canned|macedoines	-
 Cassoulet en conserve	\bcassoulet\b	cassoulets	-
 Chili con carne en conserve	\bchili con carne\b|\bchilli con carne\b	chili con carne	-
-Ravioli en conserve	\braviolis?\b.{0,15}\b(boite|conserve|sauce tomate|bolognaise|boeuf|bœuf|legumes)\b|\bcanned ravioli\b|\bchef boyardee\b|\bzapetti\b|\braviolis? (william saurin|panzani|zapetti|buitoni conserve)\b	canned ravioli	-
+Ravioli en conserve	\braviolis?\b.{0,15}\b(boite|conserve|sauce tomate|bolognaise|boeuf|bœuf|legumes)\b|\bcanned ravioli\b|\bchef boyardee\b|\bzapetti\b|\braviolis? (william saurin|panzani|zapetti|buitoni conserve)\b	canned ravioli	\b(couscous|zapetti couscous)\b
 Petit salé aux lentilles en conserve	\bpetit sale\b|\bsaucisses? lentilles?\b|\blentilles? (aux )?saucisses?\b	-	-
 Bœuf bourguignon en conserve	\bboeuf bourguignon\b	-	-
 Blanquette en conserve	\bblanquette\b|\bnavarin\b|\bpot au feu\b	canned meals|canned-meals|prepared meals canned	-

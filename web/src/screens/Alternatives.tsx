@@ -87,14 +87,15 @@ export default function Alternatives() {
     // match list still has real alternatives: show those rather than claiming there is nothing.
     const fallback = !rows.length && k === 'value';
     if (fallback) rows = ((r?.rankings?.match ?? r?.alternatives ?? []) as any[]);
-    const per = new Map<string, any>(((r?.rankings?.profiles?.[vp] ?? []) as any[]).map((x) => [x.code, x]));
+    const per = new Map<string, any>(((r?.rankings?.profiles?.[vp] ?? []) as any[]).map((x, i) => [x.code, { ...x, rank: i }]));
     // On the Nutrition profile an alternative is only worth showing if its quality score beats the scanned product's.
     const oq = r?.original?.score?.total;
     if (vp === 'nutrition' && typeof oq === 'number') rows = rows.filter((e) => { const q = e.quality_score ?? e.product?.score?.total; return typeof q === 'number' && q > oq; });
     if (!per.size || fallback) return rows;
-    // Fresh prices first, then year-old fill-ins (price_old); within each, by value score, and an unknown score (no nutrition data) last.
-    return rows.filter((e) => per.has(e.product?.barcode)).map((e) => ({ ...e, value_score: per.get(e.product.barcode).value_score, why: per.get(e.product.barcode).why }))
-      .sort((a, b) => (Number(!!a.price_old) - Number(!!b.price_old)) || ((b.value_score ?? -1) - (a.value_score ?? -1)));
+    // The server's order for this profile is the ranking: value score first, then a deliberately varied top 10 (cheapest, best quality,
+    // store and national brands, several chains), fresh prices before year-old fill-ins, unknown quality last. Keep it as sent.
+    return rows.filter((e) => per.has(e.product?.barcode)).map((e) => ({ ...e, value_score: per.get(e.product.barcode).value_score, why: per.get(e.product.barcode).why, _rank: per.get(e.product.barcode).rank }))
+      .sort((a, b) => a._rank - b._rank);
   };
   const listOf = (k: string, ignoreChain = false, prof: string = vpSel) => {
     const seen = new Set<string>();

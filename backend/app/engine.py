@@ -573,6 +573,52 @@ def brand_variety(items, brand_of, first: int = 5, per: int = 2):
     return head + rest
 
 
+def diversify_top(rows: List[Dict[str, Any]], first: int = 10) -> List[Dict[str, Any]]:
+    """The first `first` rows of a ranked list should be a useful choice, not ten near-copies: when the list holds them, they include
+    the cheapest per kg, the best quality score, a store brand and a national brand, and at least 3 supermarket chains, with no brand
+    more than twice. Rows are only promoted from further down (the best-ranked qualifying one) and the lowest-ranked non-required
+    row of the head makes room; nothing is invented and nothing is dropped. Fill-in rows (old price) are never promoted."""
+    from .chains import own_brand_chain
+    rows = brand_variety(rows, lambda r: (r.get("product") or {}).get("brand"), first=first, per=2)
+    if len(rows) <= first:
+        return rows
+    head, rest = list(rows[:first]), list(rows[first:])
+    pool = [r for r in rest if not r.get("price_old")]
+    store = lambda r: bool(own_brand_chain((r.get("product") or {}).get("brand")))
+    chains = lambda rs: {c for r in rs for c in ((r.get("product") or {}).get("chains") or [])}
+    q = lambda r: r.get("quality_score") if isinstance(r.get("quality_score"), (int, float)) else -1
+    keep = set()
+
+    def promote(pred):
+        if any(pred(r) for r in head):
+            keep.update(id(r) for r in head if pred(r))
+            return
+        cand = next((r for r in pool if pred(r)), None)
+        if cand is None:
+            return
+        victim = next((r for r in reversed(head) if id(r) not in keep), None)
+        if victim is None:
+            return
+        head[head.index(victim)] = cand
+        pool.remove(cand); rest.remove(cand); rest.insert(0, victim)
+        keep.add(id(cand))
+
+    cheapest = min((r.get("price_per_100_cents") for r in rows if r.get("price_per_100_cents")), default=None)
+    best_q = max((q(r) for r in rows), default=-1)
+    if cheapest is not None:
+        promote(lambda r: r.get("price_per_100_cents") == cheapest)
+    if best_q >= 0:
+        promote(lambda r: q(r) == best_q)
+    promote(store)
+    promote(lambda r: not store(r))
+    for _ in range(3):
+        if len(chains(head)) >= 3:
+            break
+        have = chains(head)
+        promote(lambda r, have=have: bool(set((r.get("product") or {}).get("chains") or []) - have) and id(r) not in keep and r not in head)
+    return head + rest
+
+
 # Largest rise (g per 100 g/ml) in sugars / salt a cheaper or better-value pick may have, by kind of product. None = not judged on that nutrient
 # (naturally sweet whole foods; fats and oils). The overall quality score stays the main safeguard.
 _SUGAR_LIMIT = {"drinks": 2.5, "dairy": 4.0, "dairy_alt": 4.0, "cereals_bakery": 4.0, "produce": None, "fats_oils": None}
@@ -934,6 +980,7 @@ def rank_best_value(orig: Dict[str, Any], pool: List[Dict[str, Any]], prices: Di
                              "size": c.get("quantity"), "price_date": pt.get("date"), "nutrition_complete": False},
             "conf_rank": 0, "price_source": pt if pt else None,
         })
+    rows = diversify_top(rows)
     if len(rows) < OLD_PRICE_FILL_BELOW and not allow_old and points is not None:
         # Too few alternatives with a price from the last 90 days: real observed prices up to a year old fill in, after the fresh
         # rows, marked price_old and low-confidence (the client shows the date). Never an estimate, never an approximate web hit.

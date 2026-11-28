@@ -46,3 +46,18 @@ def test_only_declared_siblings_fill_a_thin_type():
     sib = alt_gates.siblings_of(["P0309"])           # Beaufort
     assert "P0308" in sib and "P0310" in sib        # Comté, Gruyère
     assert not alt_gates.siblings_of(["P0754"])     # quiche lorraine: no declared sibling, so exact type only
+
+
+def test_top_ten_is_a_useful_choice():
+    """Twelve near-copies from one chain: the cheapest, the best quality, a store brand and other chains are promoted into the head."""
+    from app import engine
+    def r(i, brand, chains, price, q):
+        return {"product": {"barcode": str(i), "brand": brand, "chains": chains}, "price_per_100_cents": price, "quality_score": q, "value_score": 90 - i}
+    rows = [r(i, f"Marque{i}", ["leclerc"], 200 + i, 50) for i in range(10)]
+    rows += [r(10, "Carrefour", ["carrefour"], 150, 50), r(11, "Bio X", ["monoprix"], 260, 80), r(12, "Marque12", ["auchan"], 230, 50)]
+    head = engine.diversify_top(rows)[:10]
+    codes = {x["product"]["barcode"] for x in head}
+    assert "10" in codes                                 # cheapest per kg (and a store brand)
+    assert "11" in codes                                 # best quality
+    assert len({c for x in head for c in x["product"]["chains"]}) >= 3
+    assert len(engine.diversify_top(rows)) == len(rows)  # nothing dropped
