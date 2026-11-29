@@ -132,6 +132,8 @@ OFF_COUNTRY=united-states OFF_LOCAL=$PWD/off_local_us.db .venv/bin/python3.9 -m 
 OFF_LOCAL=$PWD/off_local_us.db OFF_QUICK=$PWD/off_quick_us.db .venv/bin/python3.9 scripts/build_quick_index.py
 ```
 
+On the production volume the US copy (`off_local_us.db`, `off_quick_us.db`) was removed on 2026-11-29 to free 1 GB while the US is out of scope: US requests fall back to the live OFF API. Rebuild it with the commands above (a local copy is in `backend/`) before relaunching the US.
+
 `soldInFrance` on a product means "sold in the request's market" (name kept for cached rows). Chains live in `retail.py` / `chains.py`; `retail.in_market()` keeps each market's chain list separate. Community prices (Open Prices) are per market too: `op_local.db` (France, EUR) and `op_local_us.db` (US shops, USD), built with
 `OP_COUNTRY=US OP_LOCAL=$PWD/op_local_us.db .venv/bin/python3.9 -m scripts.import_prices_dump data/prices.jsonl.gz data/locations.jsonl.gz`.
 Prices are held in the market's currency (`market.currency()`), sentences are localised with `market.localize_money`, and category price estimates exist for France only.
