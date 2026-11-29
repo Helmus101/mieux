@@ -973,7 +973,7 @@ def lookup(product: Dict[str, Any], transport: Transport = _post, use_cache: boo
             # Cache a genuine miss (last_error is None = search completed fully, nothing found).
             # Never cache a timeout/deadline: the search was cut short and may succeed next time.
             # This applies whether force=True or not: a thorough search that found nothing is worth remembering.
-            if last_error is None:
+            if last_error is None and time.time() >= _down.get("parallel", 0):    # while the main provider is paused (no credit, bad key) an empty answer is not a real miss
                 _store(barcode, None)
             # last_error == "deadline": don't cache; the next explicit call will retry with a full budget.
         if not out and old:
