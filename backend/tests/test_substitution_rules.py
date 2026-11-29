@@ -760,7 +760,7 @@ def test_a_price_from_another_flavour_or_a_listing_page_is_never_used():
     assert webprice._price_from(prod, [right])["pack_cents"] == 565          # a supermarket's own page for exactly this variant
 
 
-def test_default_providers_are_deepseek_then_parallel_then_gemini(monkeypatch):
+def test_default_providers_are_parallel_then_deepseek_then_gemini(monkeypatch):
     """Parallel's search runs right after DeepSeek (Gemini's quota and Serper's credits run out); Serper and the other search APIs stay out
     unless the first ones are paused. WEBPRICE_PROVIDERS is the explicit override, for tests or a deliberate re-enable."""
     from app import webprice
@@ -771,7 +771,7 @@ def test_default_providers_are_deepseek_then_parallel_then_gemini(monkeypatch):
     monkeypatch.setenv("GEMINI_API_KEY", "g")
     assert webprice.providers() == ["parallel", "gemini"]
     monkeypatch.setenv("DEEPSEEK_API_KEY", "d")
-    assert webprice.providers() == ["deepseek", "parallel", "gemini"]
+    assert webprice.providers() == ["parallel", "deepseek", "gemini"]
     monkeypatch.setenv("WEBPRICE_PROVIDERS", "serper,parallel")
     assert webprice.providers() == ["serper", "parallel"]                       # an explicit override still works, for tests or a deliberate re-enable
 
