@@ -60,10 +60,17 @@ def mieux_gate(off: Any, orig: Dict[str, Any], kept: List[Dict[str, Any]]) -> Op
     fn = getattr(off, "taxo_places", None)
     if fn is None or not kept:
         return None
+    places = fn([c["barcode"] for c in kept] + ([orig["barcode"]] if orig.get("barcode") else []))
+    # The scanned product's stored placement (built from its raw OFF tags, the same input as every candidate's) comes first: a
+    # re-classification from the API's formatted category names can differ ("2 Boudins blancs" read as offal, a plain fromage
+    # blanc as a dairy dessert), and the pool must be cut with the same placement the candidates were cut with.
     o = taxo1000.classify(orig.get("name"), None, orig.get("brand"), orig.get("categories"))
+    st = (places or {}).get(orig.get("barcode") or "")
+    if st and st.get("level") in (2, 3) and st.get("category"):
+        o = {**o, "type": st.get("type") if st.get("level") == 3 else None, "category": st["category"], "level": st["level"],
+             "types": [t for t in (o.get("types") or []) if st.get("level") == 3 and t == st.get("type")]}
     if o.get("level") not in (2, 3) or not o.get("category"):
         return None
-    places = fn([c["barcode"] for c in kept])
     if not places:
         return None
     in_cat = [c for c in kept if (places.get(c["barcode"]) or {}).get("level") == 3 and places[c["barcode"]]["category"] == o["category"]]

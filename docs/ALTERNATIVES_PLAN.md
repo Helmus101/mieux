@@ -117,8 +117,9 @@ Open Prices. That is a price-data gap, not a matching one.
 - Re-placing products after a rule change: use `scripts.build_taxonomy_index` (parallel, ~35 min) with a table backup.
   `scripts.reclassify_subset` is for a handful of rare keywords only; common words make it rescan the whole table per keyword.
 | + type gate final, already-great savings, veto fixes, re-index (2026-11-29) | 84 % | 92 % | 98 % | 100 % | 86 % | 73 % | 461 |
+| + scanned product gated on its stored placement, tags that confirm the name keep it, boudin/offal fix (2026-11-29) | 84 % | 93 % | 98 % | 100 % | 86 % | 74 % | 468 |
 
 The last row counts a category as good only when all 5 of its products pass all six (strict); on that measure the previous run
 scored 361, so the earlier rows' "good categories" (a looser count) are not directly comparable. Wrong-kind alternatives:
-82 of 33,061 shown (0.25 %). C1 dropped because wrong fill-ins were removed (whole eggs for egg whites, tuna for mackerel); the
+82 of 33,061 shown (0.25 %), then 1 of 32,982 after the second pass. Decision: when the name's type is also confirmed by the product's own OFF tags, an earlier broader tag rule no longer overrides it (catch-all, fresh and dry types excepted: there the tags tell the processed form apart); a sweep of 200,000 products moved 671 placements, nearly all to the right type. Rejected: offering only better-quality rows when the scanned product has no price (good categories 461 -> 330, too many empty screens). C1 dropped because wrong fill-ins were removed (whole eggs for egg whites, tuna for mackerel); the
 categories left short have too few priced products of their own type (frozen, canned, eggs, veal, lamb).
