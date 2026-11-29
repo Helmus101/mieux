@@ -1,24 +1,39 @@
 # Mieux architecture (as built)
 
 ```
-Web/iOS home-screen app (index.html, PWA)  ──►  FastAPI backend (backend/app)  ──►  SQLite (PostgreSQL via DATABASE_URL)
-   scan · result · choice engine UI                products · engine · receipts          users, preferences, products,
-   receipts review · purchases · profile           │                                      product_snapshots, scans, comparisons,
-   (works offline-of-backend: falls back to         └──► Open Food Facts (isolated in      alternatives, receipts, receipt_items,
-    local logic when /v1/health is absent)               app/off.py)                      price_observations
+web/ (React PWA)  ──X-Session-Id, X-Country──►  backend/app (FastAPI)  ──►  mieux.db         user data
+                                                      │                    off_local.db     Open Food Facts copy + taxonomy placements
+                                                      │                    op_local.db      Open Prices
+                                                      │                    alt_index.db     alternatives index
+                                                      └──► live OFF API and paid web price search (fallbacks only)
 ```
+
+No logins: the web app generates a session id and sends it on every request; that id is the user.
+
+## Backend modules (`backend/app/`)
+
 | Module | Responsibility |
 |---|---|
-| `app/products.py` | Normalise OFF records; unknown nutrients stay `None`; data-quality flags |
-| `app/off.py` | Only place that knows OFF URLs (swap search endpoint here) |
-| `app/engine.py` | Candidates → hard restrictions → completeness → rank by priority order → explain. `fit()` for per-priority verdicts; `compare()` on a single per-100 g basis |
-| `app/receipts.py` | Deterministic parsing (French decimals, totals/payments/subtotals skipped, discounts), candidate matching (never auto-links), integer cents |
-| `app/main.py` | `/v1/products/{barcode}`, `/v1/search`, `/v1/scans`, `/v1/me/preferences`, `/v1/products/{barcode}/alternatives`, `/v1/comparisons`, `/v1/receipts/preview|confirm`, `/v1/receipts`, `/v1/purchases`, `DELETE /v1/receipts/{id}`, `/v1/me/export`, `DELETE /v1/me` |
+| `main.py` | All HTTP routes (`/v1/...`), request flow for products and alternatives |
+| `off.py` | The only code that reads Open Food Facts (local copy first, live API as fallback) |
+| `products.py` | Normalises OFF records; missing nutrients stay `None` |
+| `taxo1000.py`, `taxorules.py`, `data/taxo_rules.txt` | Places each product in the Mieux taxonomy (department > category > type). See [TAXONOMY.md](TAXONOMY.md) |
+| `alt_gates.py`, `altindex.py`, `engine.py` | Alternatives: same-type gate, ranking on value and quality, variety in the top 10 |
+| `value.py`, `value_index.py`, `webprice.py` | Prices: own purchases, Open Prices, web search (marked approximate) |
+| `chains.py`, `retail.py`, `market.py` | Supermarket chains per market, currency, sentences |
+| `receipts.py` | Deterministic receipt parsing (kept, not shown in the app today) |
 
-Auth: anonymous `X-Session-Id` (accounts optional, not blocking scanning).
-Rules enforced in code and tests: no hidden score; allergen/diet conflicts excluded; missing data = "cannot verify"; alternatives from the same category; per-100 g basis only; price claims not made (no reliable data); purchases ≠ consumption; deleting a receipt removes items and price observations.
+## How an alternatives request works
 
-Run: `./run.sh` → http://localhost:8010. Tests: `cd backend && .venv/bin/python -m pytest`.
+1. Load the scanned product and its stored taxonomy placement.
+2. Candidates from `alt_index.db`: same type, sold at a supermarket chain, with a price.
+3. Gate: only the same Mieux type (or a declared close sibling, `data/sibling_types.txt`), allergens and diet excluded.
+4. Rank by value (price per 100 g against quality) and quality; keep a varied top 10.
+5. If the product is already above 90 on both, show only same-type products at least 10% cheaper.
 
-## Not built yet (next steps)
-Expo/React Native client (the PWA covers iOS now), Supabase auth, PostgreSQL migrations (Alembic), on-device ML Kit/Vision OCR (the web app uses Tesseract.js), retailer-specific receipt rules, Open Prices integration, rate limiting, CI.
+Decisions and audit results: [ALTERNATIVES_PLAN.md](ALTERNATIVES_PLAN.md).
+
+## Rules enforced in code and tests
+
+No hidden composite score; allergens are hard exclusions; unknown means unverified; alternatives of the same kind by
+default; per-100 g comparisons only; no price claim without a source.
