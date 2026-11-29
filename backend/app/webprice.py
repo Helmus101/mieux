@@ -95,7 +95,7 @@ def _http(method: str, url: str, headers: Dict[str, str], body: Optional[Dict[st
 
 
 def providers() -> list:
-    """DeepSeek's built-in web search first, then Gemini's Google-grounded search: one cited lookup per product, not several
+    """Parallel's web search first, then DeepSeek's built-in search and Gemini's Google-grounded search: one cited lookup per product, not several
     search APIs reconciled against each other. If the first provider just failed (quota, overload), the next configured one
     stands in, and the free-tier search APIs are added while it is paused, rather than finding nothing. WEBPRICE_PROVIDERS
     (comma list) overrides all of this, for tests and for deliberately enabling the others."""
@@ -103,10 +103,10 @@ def providers() -> list:
     if forced:
         return [n for n in forced.split(",") if n]
     out = []
+    if os.environ.get("PARALLEL_API_KEY") and time.time() >= _down.get("parallel", 0):
+        out.append("parallel")             # Parallel's search first: the web price for a product with no stored price comes from it
     if os.environ.get("DEEPSEEK_API_KEY"):
         out.append("deepseek")
-    if os.environ.get("PARALLEL_API_KEY") and time.time() >= _down.get("parallel", 0):
-        out.append("parallel")             # Parallel's search runs right after DeepSeek: it is the reliable one when Gemini's quota or Serper's credits are used up
     if os.environ.get("GEMINI_API_KEY"):
         out.append("gemini")
     if time.time() < _gemini["down_until"] or time.time() < _down.get("deepseek", 0):
