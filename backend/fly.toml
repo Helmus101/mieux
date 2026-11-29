@@ -30,5 +30,5 @@ primary_region = 'cdg'
     grace_period = '90s'      # opening the 1.7 GB database after a start
 
 [[vm]]
-  size = 'shared-cpu-2x'
-  memory = '2gb'
+  size = 'shared-cpu-1x'
+  memory = '1gb'      # app uses ~110 MB; the rest is SQLite page cache
