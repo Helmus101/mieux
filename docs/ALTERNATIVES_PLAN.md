@@ -91,6 +91,14 @@ Gate: C1-C6 pass for >= 95 % of categories.
 - Every alternative shown in France has at least one chain; the audit checks it (0 exceptions on 2026-11-28).
 - Audits run in-process with the rate limiter and the paid web price providers switched off: the limiter turned bursts into 429s
   that looked like empty lists, and the providers spent paid searches.
+- A product placed on a specific type keeps its own pool, even a thin one (2026-11-29). Handing a thin type back to the older tag
+  gates filled lists with other kinds: sweet desserts for plain fromage blanc, margarine for avocado oil, tripe for boudin blanc.
+- "Already great" (above 90 on value and quality) no longer means an empty screen: the list keeps same-type rows at least 10 %
+  cheaper per 100 g (`alt_gates.GREAT_CHEAPER_BY`), under a note saying the scanned product is already very good.
+- Rule vetoes: a veto word that is part of the type's own name never vetoes it (the "Rillettes de saumon" rule vetoed "rillettes"
+  and 840 fish rillettes sat in pork rillettes); the plain-word alias fallback honours a rule's veto (salmon millefeuilles, verrines,
+  bouchées no longer count as smoked salmon). Tag hits deliberately do NOT honour name vetoes: those lists were written for names,
+  and applying them to tags sent fish and chips to crisps and leek tarts to pizza.
 - Known latent issue: five type names exist twice in the base taxonomy (Pain sans gluten, Céréales sans gluten, Pâtes sans gluten,
   Steak haché surgelé, Gnocchi frais); a rule naming one resolves to the first.
 
@@ -108,3 +116,9 @@ Open Prices. That is a price-data gap, not a matching one.
 
 - Re-placing products after a rule change: use `scripts.build_taxonomy_index` (parallel, ~35 min) with a table backup.
   `scripts.reclassify_subset` is for a handful of rare keywords only; common words make it rescan the whole table per keyword.
+| + type gate final, already-great savings, veto fixes, re-index (2026-11-29) | 84 % | 92 % | 98 % | 100 % | 86 % | 73 % | 461 |
+
+The last row counts a category as good only when all 5 of its products pass all six (strict); on that measure the previous run
+scored 361, so the earlier rows' "good categories" (a looser count) are not directly comparable. Wrong-kind alternatives:
+82 of 33,061 shown (0.25 %). C1 dropped because wrong fill-ins were removed (whole eggs for egg whites, tuna for mackerel); the
+categories left short have too few priced products of their own type (frozen, canned, eggs, veal, lamb).

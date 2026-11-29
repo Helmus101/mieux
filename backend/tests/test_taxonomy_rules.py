@@ -105,3 +105,12 @@ def test_throat_lozenge_brands_decide_when_the_name_is_vague_and_vitamin_brands_
     assert name("Pastilles gorge miel", "Ricola") == "Pastilles pour la gorge au miel"      # a name that already says more keeps it
     assert name("Bonbons aux plantes") == "Bonbons durs"                                    # no brand: an ordinary candy
     assert name("Juvamine Phyto - Radis Noir", "Juvamine") != "Pastilles pour la gorge"     # a supplement brand is not a lozenge
+
+
+def test_salmon_dishes_are_not_smoked_or_fresh_salmon():
+    # A rule veto also holds for the plain-word alias fallback (taxorules.vetoed), so these never sit next to a pack of smoked salmon.
+    from app import taxo1000
+    for name in ("2 Millefeuilles De Saumon Fumé", "Délice de saumon fumé - 120g", "Verrines nordique saumon fumé tzatziki",
+                 "Bouchées de saumon fumé", "Terrine de saumon fumé"):
+        t = taxo1000.classify(name, None, None, None).get("type")
+        assert t not in ('P0208', 'P0233', 'P0983', 'P0984', 'P1084', 'P1812'), (name, t)   # the smoked and fresh salmon types

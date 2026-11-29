@@ -111,6 +111,22 @@ def _chain(nid: str, nodes: Dict[str, Any]) -> Dict[str, Optional[str]]:
     return {"type": nid if lvl == 3 else None, "category": cat, "department": dep, "level": lvl}
 
 
+def _refuses(veto: Any, nt: str, type_name: Optional[str]) -> bool:
+    """A veto match counts unless the matched word is part of the type's own name ("rillettes" in "Rillettes de saumon")."""
+    own = set(norm(type_name).split())
+    return bool(nt) and any(m.group(0).split()[0] not in own for m in veto.finditer(nt))
+
+
+def vetoed(tid: Optional[str], name: Optional[str], generic_name: Optional[str] = None) -> bool:
+    """True when a rule for this type refuses the name (its veto matches). The alias fallback in taxo1000 honours it, so a name a rule
+    keeps out on purpose (a salmon millefeuille from "Saumon fumé") is not let back in through the type's plain-word alias."""
+    if not tid:
+        return False
+    L = load()
+    nt = norm(" ".join(x for x in (name, generic_name) if x))
+    return any(r[0] == tid and r[3] is not None and _refuses(r[3], nt, L["nodes"].get(tid, {}).get("name_fr")) for r in L["rules"])
+
+
 def match(name: Optional[str], generic_name: Optional[str] = None, tags: Optional[Sequence[str]] = None) -> Optional[Dict[str, Any]]:
     """Earliest rule that hits on the name or on the tags. None when no rule hits."""
     L = load()
@@ -133,7 +149,7 @@ def match(name: Optional[str], generic_name: Optional[str] = None, tags: Optiona
             if ch["department"] not in _DISH_DEPTS:
                 continue
         hit = nre.search(nt) if (nre is not None and nt) else None
-        if hit and not (veto and veto.search(nt)):
+        if hit and not (veto and _refuses(veto, nt, L["nodes"][tid]["name_fr"])):
             ch = ch or _chain(tid, L["nodes"])
             if ch["department"] == "D_25_BOISSONS_ALCOOLISEES" and (ch["category"] != "C_25_BOISSONS_ALCOOLISEES_BIERES" or hit.start() > 0) and _NOT_ALCOHOL.search(nt):
                 hit = None
