@@ -264,6 +264,22 @@ html,body{margin:0; background:var(--bg); color:var(--ink); font:18px/1.4 -apple
 .cam video{position:absolute; inset:0; width:100%; height:100%; max-height:none; border-radius:0; object-fit:cover}
 .cam-mask{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; pointer-events:none}
 .cam-frame{position:relative; width:78%; max-width:420px; aspect-ratio:1.7; margin-top:-8vh; border-radius:8px; box-shadow:0 0 0 100vmax rgba(0,0,0,.5); background:linear-gradient(#fff,#fff) 0 0/30px 3px no-repeat,linear-gradient(#fff,#fff) 0 0/3px 30px no-repeat,linear-gradient(#fff,#fff) 100% 0/30px 3px no-repeat,linear-gradient(#fff,#fff) 100% 0/3px 30px no-repeat,linear-gradient(#fff,#fff) 0 100%/30px 3px no-repeat,linear-gradient(#fff,#fff) 0 100%/3px 30px no-repeat,linear-gradient(#fff,#fff) 100% 100%/30px 3px no-repeat,linear-gradient(#fff,#fff) 100% 100%/3px 30px no-repeat}
+.cam-frame{transition:opacity .3s, transform .25s cubic-bezier(.2,.8,.2,1), filter .25s}
+.cam-frame.idle{opacity:.45}
+.cam-frame.seen{filter:drop-shadow(0 0 6px rgba(52,211,153,.9))}
+.cam-frame.seen, .cam-frame.hit{background-image:linear-gradient(#34d399,#34d399),linear-gradient(#34d399,#34d399),linear-gradient(#34d399,#34d399),linear-gradient(#34d399,#34d399),linear-gradient(#34d399,#34d399),linear-gradient(#34d399,#34d399),linear-gradient(#34d399,#34d399),linear-gradient(#34d399,#34d399)}
+.cam-frame.hit{transform:scale(1.04); outline:3px solid #34d399; outline-offset:-3px}
+.cam-laser{position:absolute; left:6%; right:6%; top:0; height:2px; border-radius:2px; background:linear-gradient(90deg,transparent,rgba(255,255,255,.9),transparent); box-shadow:0 0 10px rgba(255,255,255,.7); opacity:0}
+.cam-frame.live:not(.seen):not(.hit) .cam-laser{opacity:1; animation:cam-sweep 1.8s ease-in-out infinite alternate}
+@keyframes cam-sweep{from{top:8%} to{top:92%}}
+.cam-box{position:absolute; left:0; top:0; border:3px solid #34d399; border-radius:10px; box-shadow:0 0 0 1px rgba(0,0,0,.25), 0 0 18px rgba(52,211,153,.55); pointer-events:none; transition:transform .12s linear, width .12s linear, height .12s linear; animation:cam-pop .2s ease-out}
+.cam-box.hit{background:rgba(52,211,153,.18)}
+@keyframes cam-pop{from{opacity:0; scale:.9} to{opacity:1; scale:1}}
+@media (prefers-reduced-motion: reduce){
+  .cam-frame.live:not(.seen):not(.hit) .cam-laser{animation:none; top:50%; opacity:.6}
+  .cam-frame, .cam-box{transition:none; animation:none}
+  .cam-frame.hit{transform:none}
+}
 .cam-top{position:absolute; top:0; left:0; right:0; display:flex; justify-content:space-between; padding:max(16px,env(safe-area-inset-top)) 16px 0}
 .cam-btn{width:44px; height:44px; border-radius:50%; border:0; background:rgba(0,0,0,.45); backdrop-filter:blur(10px); display:flex; align-items:center; justify-content:center; cursor:pointer}
 .cam-btn svg{width:22px; height:22px; stroke:#fff; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round}

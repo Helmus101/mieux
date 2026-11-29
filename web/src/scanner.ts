@@ -47,7 +47,16 @@ function frameRegion(video: HTMLVideoElement, frame?: HTMLElement | null) {
 
 /** Starts scanning an already-playing video. Returns a stop function. Uses the native detector when present (fast), else ZXing on a small centre crop. */
 /** `continuous`: keeps reading after a hit; the same code is ignored for 3 s so holding the phone still does not repeat it. */
-export async function scanBarcodes(video: HTMLVideoElement, onCode: (code: string) => void, frame?: HTMLElement | null, continuous = false): Promise<() => void> {
+/** Where a barcode was seen, in pixels relative to the video element (as displayed, object-fit: cover). */
+export type SeenBox = { x: number; y: number; w: number; h: number };
+const toScreen = (video: HTMLVideoElement, sx: number, sy: number, sw: number, sh: number): SeenBox => {
+  const vw = video.videoWidth, vh = video.videoHeight, v = video.getBoundingClientRect();
+  const k = Math.max(v.width / vw, v.height / vh), ox = (vw * k - v.width) / 2, oy = (vh * k - v.height) / 2;
+  return { x: sx * k - ox, y: sy * k - oy, w: sw * k, h: sh * k };
+};
+
+/** `onSeen`: called with the barcode's on-screen box while one is in view (native detector only), and null once it is gone. */
+export async function scanBarcodes(video: HTMLVideoElement, onCode: (code: string) => void, frame?: HTMLElement | null, continuous = false, onSeen?: (b: SeenBox | null) => void): Promise<() => void> {
   let stopped = false, lastCode = '', lastAt = 0;
   const done = (c: string) => {
     if (stopped || !validBarcode(c)) return false;
@@ -76,8 +85,13 @@ export async function scanBarcodes(video: HTMLVideoElement, onCode: (code: strin
       if (video.readyState >= 2 && video.videoWidth) {
         try {
           crop(1024);  // detail matters more than speed here: the native detector is fast and thin bars blur away when downscaled
-          let r = await det.detect(cv);
-          if (!r.length) r = await det.detect(video);  // barcode outside the frame: look at the whole picture
+          const g = frameRegion(video, frame), kc = g.sw / cv.width;
+          let r = await det.detect(cv), inCrop = true;
+          if (!r.length) { r = await det.detect(video); inCrop = false; }  // barcode outside the frame: look at the whole picture
+          if (onSeen) {
+            const bb = r[0]?.boundingBox;
+            onSeen(bb ? (inCrop ? toScreen(video, g.sx + bb.x * kc, g.sy + bb.y * kc, bb.width * kc, bb.height * kc) : toScreen(video, bb.x, bb.y, bb.width, bb.height)) : null);
+          }
           for (const b of r) if (done(b.rawValue)) return;
         } catch { /* keep going */ }
       }
