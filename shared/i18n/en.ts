@@ -138,7 +138,7 @@ export const en = {
     cheaperTitle: 'Nothing cheaper', cheaperWhy: 'No comparable product sold near you is cheaper than yours.',
     betterValueTitle: 'Nothing better value', betterValueWhy: 'Your product scores {s}/100: no comparable product sold in a supermarket has a better price-quality score.',
     valueTitle: 'No prices yet for this kind of product', valueWhy: 'No comparable product has a recently observed price, so a price-quality score cannot be computed.',
-    greatTitle: 'No better option needed', greatWhy: 'This product already scores above 90 on both value and quality, so no alternative is worth suggesting.',
+    greatTitle: 'No better option needed', greatCheaper: 'This product already scores above 90 on value and quality. These are the same kind of product for at least 10 % less per kilo.', greatWhy: 'This product already scores above 90 on both value and quality, so no alternative is worth suggesting.',
     lowQualTitle: 'No alternative of good enough quality', lowQualWhy: 'Every comparable product we found scores 50 or less on quality, so we do not suggest them.',
     noPeersTitle: 'Not enough comparable products', noPeersWhy: 'We know too few products of this kind sold in supermarkets to suggest a reliable alternative.',
     valueNoneTitle: 'No priced alternatives', valueNoneWhy: 'No comparable product has both an observed price and a price-quality score. Without a reliable price there is no value ranking.', noPriceTitle: 'Your product\'s price unknown', noPriceWhy: 'No comparable product with known price found near you, so no price ranking is possible.',

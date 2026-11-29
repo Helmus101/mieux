@@ -15,6 +15,7 @@ from . import taxo1000, value_index
 
 MIN_ALT_QUALITY = 0       # no quality floor: only a missing score excludes a candidate (see quality_floor)
 MIN_SAME_MIEUX_TYPE = 5   # with at least this many same-type candidates (enough for a full list), no other type is offered
+GREAT_CHEAPER_BY = 0.10   # an already-great product only lists equivalents at least 10 % cheaper per 100 g
 SIBLINGS_FILE = os.path.join(os.path.dirname(__file__), "data", "sibling_types.txt")   # declared groups of interchangeable types
 _FORM_WORDS = re.compile(r"\b(rape|rapee|rapes|grated|shredded|en poudre|powder|tranche|tranches|tranchee|sliced|slices|en des|cubes|des de|emiette|miettes|flakes)\b")
 GREAT_ALREADY = 90        # both the Valeur and the quality score above this: nothing is worth suggesting instead
@@ -54,8 +55,8 @@ def mieux_gate(off: Any, orig: Dict[str, Any], kept: List[Dict[str, Any]]) -> Op
     category, and in its exact type whenever enough of those exist. Returns None when the gate does not apply (the scanned
     product is not placed, or the index is missing): the older gates alone decide then.
 
-    A placement made from the product's own name is trusted: a thin category then simply yields few or no alternatives rather than
-    wrong ones. A placement made only from tags is a softer gate: it is used when it leaves at least 3 candidates."""
+    A placement on a specific type, or one made from the product's own name, is final: a thin type then yields few or no alternatives
+    rather than wrong ones. A category-only placement made from tags is a softer gate, used when it leaves at least 3 candidates."""
     fn = getattr(off, "taxo_places", None)
     if fn is None or not kept:
         return None
@@ -82,7 +83,9 @@ def mieux_gate(off: Any, orig: Dict[str, Any], kept: List[Dict[str, Any]]) -> Op
             return places[c["barcode"]]["type"] in sib and set(_FORM_WORDS.findall(_plain(c.get("name")))) == o_form
         ids = {c["barcode"] for c in exact}
         pool = exact + [{**c, "mieux_match": "sibling"} for c in in_cat if c["barcode"] not in ids and close(c)]
-    if o.get("source") == "name" or len(pool) >= 3:
+    # A product placed on a specific type keeps its own pool, even a thin one: handing a thin type back to the older tag gates filled
+    # the list with other kinds (sweet desserts for plain fromage blanc, margarine for avocado oil, tripe for boudin blanc).
+    if o.get("source") == "name" or o.get("level") == 3 or len(pool) >= 3:
         return pool
     return None
 
@@ -93,6 +96,14 @@ def quality_floor(peers: List[Dict[str, Any]], orig_score: Optional[float] = Non
     (engine.rank_best_value) lists an unscored product of the exact same type after the scored ones, on price only, with its
     quality left unknown - never treated as 0 and never as better than yours."""
     return list(peers)
+
+
+def cheaper_only(alternatives: List[Dict[str, Any]], price100: Optional[float]) -> List[Dict[str, Any]]:
+    """For an already-great product: the rows at least GREAT_CHEAPER_BY cheaper per 100 g. No price on either side, no row."""
+    if not price100:
+        return []
+    cap = price100 * (1 - GREAT_CHEAPER_BY)
+    return [a for a in alternatives if isinstance(a.get("price_per_100_cents"), (int, float)) and a["price_per_100_cents"] <= cap]
 
 
 def is_great_already(orig: Dict[str, Any], price100: Optional[float]) -> bool:

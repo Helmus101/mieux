@@ -2433,13 +2433,16 @@ def alternatives(request: Request, background: BackgroundTasks, barcode: str, bo
     oq = orig.get("quantity")
     # Nothing is offered when the product is above 90 on both its Valeur and its quality score (see alt_gates.is_great_already).
     if alt_gates.is_great_already(orig, orig_price):
-        # The scanned product already scores above 90 for this shopper's profile: no alternative beats that by enough to be worth showing.
-        res["alternatives"] = []
+        # Above 90 on both numbers: nothing beats it on quality by enough to show, but a shopper still wants a cheaper equivalent.
+        # Keep only rows at least alt_gates.GREAT_CHEAPER_BY cheaper per 100 g, so a good staple (Barilla spaghetti, store-brand
+        # basmati) never gets an empty screen and every row shown is a real saving.
+        res["alternatives"] = alt_gates.cheaper_only(res["alternatives"], orig_price)
+        _keep = {a["product"]["barcode"] for a in res["alternatives"]}
         for _k, _v in list((res.get("rankings") or {}).items()):
             if isinstance(_v, list):
-                res["rankings"][_k] = []
+                res["rankings"][_k] = [x for x in _v if isinstance(x, dict) and (((x.get("product") or {}).get("barcode")) or x.get("barcode") or x.get("code")) in _keep]
         res["already_great"] = True
-        res["no_recommendation_reason"] = tr(lang, "already_great")
+        res["no_recommendation_reason"] = None if res["alternatives"] else tr(lang, "already_great")
     if not res["alternatives"] and not res.get("already_great"):
         # Why the list is empty, so the screen can say so instead of one generic message.
         _d = res.get("diagnostics") or {}

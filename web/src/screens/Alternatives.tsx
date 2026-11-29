@@ -198,6 +198,7 @@ export default function Alternatives() {
         void os;
         return <Card><b>{m.title}</b><p className="mut" style={{ margin: '10px 0 0' }}>{m.why}</p>{m.action && <div style={{ marginTop: 14 }}>{m.action}</div>}</Card>;
       })()}
+      {r && !busy && r.already_great && shown.length > 0 && <Card><b>{t('emptyAlt.greatTitle')}</b><Muted>{t('emptyAlt.greatCheaper')}</Muted></Card>}
       {r && !busy && <div className="agrid">{shown.map((e: any, i: number) => {
         const u = unitPrice(e.price100, e.product?.quantity, isLiquid(e.product));
         const d = diffOf(e);
