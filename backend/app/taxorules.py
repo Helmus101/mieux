@@ -130,6 +130,9 @@ def vetoed(tid: Optional[str], name: Optional[str], generic_name: Optional[str] 
 # Name types the "tags confirm the name" rule never applies to: a catch-all, or a raw/fresh/dry form whose processed form
 # (smoked, breaded, canned, cooked, capsule) is told apart by the tags, not the name ("Norwegian salmon" tagged smoked salmon).
 _RAW_FORM_TYPE = re.compile(r"(?<!^miel )non précis|frais\b|fraîche|sèche|secs?\b|moulu|grillées? salées|noix de cajou$", re.I)
+_PULSES = "D_09_LEGUMINEUSES"
+_DRY_TYPE = re.compile(r"\bsec(he)?s?\b|\bsèches?\b", re.I)
+_DRY_WORD = re.compile(r"\b(secs?|seches?|dried|dry|sachet)\b")
 _LEAD = re.compile(r"(?:\d+\s*(?:x\s*)?|x\s*\d+\s*|mini\s*|lot de \d+\s*)+")   # "2 Boudins", "Mini-Boudins", "x4 ...": still the head noun
 
 
@@ -193,6 +196,10 @@ def match(name: Optional[str], generic_name: Optional[str] = None, tags: Optiona
         best_tag = None    # a catch-all tag ("shellfish") never beats a specific name ("anneaux d'encornet")
     if best_name and best_name[1] in confirmed and not _RAW_FORM_TYPE.search(L["nodes"][best_name[1]]["name_fr"]):
         best_tag = None    # name and tags agree ("Sabra Houmous" tagged en:hummus): an earlier, broader tag ("dips") never overrides that
+    if best_name and best_tag and best_tag[1] != best_name[1] and _DRY_TYPE.search(L["nodes"][best_name[1]]["name_fr"]) \
+            and not _DRY_WORD.search(nt or "") and _chain(best_name[1], L["nodes"])["department"] == _PULSES and _chain(best_tag[1], L["nodes"])["department"] == _PULSES \
+            and L["nodes"][best_tag[1]]["level"] == 3 and not _DRY_TYPE.search(L["nodes"][best_tag[1]]["name_fr"]):
+        return {**_chain(best_tag[1], L["nodes"]), "source": "tag", "rule": best_tag[0] + 1}   # "Haricots rouges" tagged canned: the tags say the form
     lead = _LEAD.match(nt or "")
     if best_name and (best_name[0][0] <= (lead.end() if lead else 0) or not best_tag):
         pick = (best_name[1], "name", best_name[0][2])

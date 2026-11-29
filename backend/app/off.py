@@ -71,28 +71,34 @@ class _Local:
         self._sig = None
         self._quick = False
         self._lock = threading.Lock()
+        self._tl = threading.local()
 
     def _c(self) -> Optional[sqlite3.Connection]:
+        """One read-only connection per thread. A single shared connection behind a lock made every request queue behind the
+        background price and prefetch threads (0.3 s waiting for a 3 ms lookup); the file is read-only, so threads never conflict."""
         try:
             st = os.stat(self.path)
         except OSError:
             return None
         sig = (st.st_mtime, st.st_size)
-        with self._lock:
-            if self._conn is None or sig != self._sig:
-                try:
-                    self._conn = sqlite3.connect(f"file:{self.path}?mode=ro", uri=True, check_same_thread=False)
-                    self._sig = sig
-                    self._quick = False
-                    if os.path.exists(self.quick_path):
-                        try:  # compact side index (scripts/build_quick_index.py), read-only, joined by code
-                            self._conn.execute("attach database ? as quick", (f"file:{self.quick_path}?mode=ro",))
-                            self._quick = True
-                        except sqlite3.Error:
-                            self._quick = False
+        tl = self._tl
+        if getattr(tl, "conn", None) is None or getattr(tl, "sig", None) != sig:
+            try:
+                conn = sqlite3.connect(f"file:{self.path}?mode=ro", uri=True, check_same_thread=False)
+            except sqlite3.Error:
+                tl.conn = None
+                return None
+            quick = False
+            if os.path.exists(self.quick_path):
+                try:  # compact side index (scripts/build_quick_index.py), read-only, joined by code
+                    conn.execute("attach database ? as quick", (f"file:{self.quick_path}?mode=ro",))
+                    quick = True
                 except sqlite3.Error:
-                    self._conn = None
-            return self._conn
+                    quick = False
+            tl.conn, tl.sig = conn, sig
+            with self._lock:
+                self._conn, self._sig, self._quick = conn, sig, quick
+        return tl.conn
 
     # -- whole-category selection over the compact side index ---------------------------------------------------------
     _QUICK_COLS = {"sugar", "salt", "protein", "fibre", "sat", "kcal", "grade"}
@@ -236,11 +242,10 @@ class _Local:
         c = self._c()
         if c is None:
             return None
-        with self._lock:
-            try:
-                return c.execute(sql, args).fetchall()
-            except sqlite3.Error:
-                return None
+        try:
+            return c.execute(sql, args).fetchall()
+        except sqlite3.Error:
+            return None
 
     def available(self) -> bool:
         return bool(self._q("select 1 from off_products limit 1"))

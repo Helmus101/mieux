@@ -148,3 +148,11 @@ def test_tags_that_confirm_the_name_keep_the_named_type():
              ("Crème de coco légère", ["en:dairy-substitutes", "en:coconut-milks-and-creams"], "Crème de coco")]
     for name, tags, want in cases:
         assert taxo1000.classify(name, None, None, tags)["primary"]["name"] == want, name
+
+
+def test_canned_pulses_named_like_dried_ones_follow_their_tags():
+    """"Haricots rouges" (Belle France, tagged canned red kidney beans) is the canned type, not the dried one."""
+    from app import taxo1000
+    tags = ["en:canned-legumes", "en:red-beans", "en:canned-common-beans", "en:canned-red-kidney-beans"]
+    assert taxo1000.classify("Haricots rouges", None, "Belle France", tags)["primary"]["name"] == "Haricots rouges cuits en conserve"
+    assert taxo1000.classify("Lentilles blondes", None, None, ["en:lentils", "en:dried-lentils"])["primary"]["name"] == "Lentilles blondes sèches"
