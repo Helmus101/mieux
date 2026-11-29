@@ -2462,7 +2462,10 @@ def alternatives(request: Request, background: BackgroundTasks, barcode: str, bo
         if isinstance(res.get("rankings", {}).get(_k), list):
             res["rankings"][_k] = res["rankings"][_k][:engine.RANKING_SHOWN]
     if not is_account(s, uid):
-        s.add(db.AlternativeResult(user_id=uid, original_product_id=barcode, request=body.model_dump_json(), response=json.dumps(res)[:200000]))
+        # Only what was shown (barcodes), not the whole answer: the full JSON (up to 200 KB a request) filled 439 MB of the data
+        # volume and nothing reads it back. The row is still removed with the account.
+        _shown = [((a.get("product") or {}).get("barcode")) for a in res.get("alternatives") or []]
+        s.add(db.AlternativeResult(user_id=uid, original_product_id=barcode, request=body.model_dump_json(), response=json.dumps({"shown": _shown, "already_great": bool(res.get("already_great"))})))
     s.commit()
     return res
 
