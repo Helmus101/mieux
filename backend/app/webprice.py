@@ -187,7 +187,7 @@ def _fetch_results(name: str, product: Dict[str, Any], http: Http, variant: int 
         pages = ((data.get("data") or data).get("webPages") or {}).get("value", [])
         return [(r.get("url") or "", " ".join([r.get("name") or "", r.get("snippet") or "", r.get("summary") or ""])) for r in pages]
     data = http("POST", PARALLEL, {"Content-Type": "application/json", "x-api-key": os.environ["PARALLEL_API_KEY"]},
-                {"objective": f"Prix actuel en euros en supermarché en France de : {query}. Donne les pages de supermarchés ou comparateurs qui indiquent ce prix.", "search_queries": [query], "mode": "basic"})
+                {"objective": f"Prix actuel en euros en supermarché en France de : {query}. Donne les pages de supermarchés ou comparateurs qui indiquent ce prix.", "search_queries": [query], "mode": "fast"})     # fast: $1 per 1,000 searches (basic is $5); turbo is the same price but English and Japanese only
     return [(r.get("url") or "", " ".join([r.get("title") or ""] + list(r.get("excerpts") or []))) for r in data.get("results", [])]
 
 
