@@ -61,3 +61,15 @@ def test_store_without_address_is_indexed_once(monkeypatch):
         assert len(calls) == 1
     finally:
         s.rollback(); s.close()
+
+
+def test_found_price_never_expires_and_a_miss_does(monkeypatch, tmp_path):
+    import json, time
+    from app import webprice
+    monkeypatch.setattr(webprice, "CACHE_PATH", str(tmp_path / "wp.db"))
+    webprice._store("3000000000001", {"per100_cents": 100.0, "pack_cents": 500, "provider": "parallel"})
+    webprice._store("3000000000002", None)
+    db = webprice._db()
+    db.execute("update webprice set at=?", (time.time() - 10 * 365 * 86400,)); db.commit()      # ten years old
+    assert webprice._cached("3000000000001")[0] is True and webprice._cached("3000000000001")[1]["pack_cents"] == 500
+    assert webprice._cached("3000000000002")[0] is False                                           # an old miss is searched again
