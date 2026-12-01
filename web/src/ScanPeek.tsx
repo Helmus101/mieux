@@ -48,8 +48,7 @@ export default function ScanPeek({ code, onExpandedChange, onClose }: { code: st
   const conflict = (d?.fit ?? []).some((x: any) => (x.priority.startsWith('allergen:') || x.priority.startsWith('diet:')) && x.status === 'conflict');
   const tone = conflict ? 'b' : sc?.tone;
   const color = tone === 'b' ? 'var(--bad)' : tone === 'w' ? 'var(--warn)' : 'var(--accent)';
-  const pv = d?.price_context?.value, usual = pv?.basis_source === 'typical';   // a score read from the usual price of the type waits for the web search
-  const pq: number | null = usual ? (webV ?? (priceDone ? pv.value_score : null)) : (pv?.value_score ?? webV);
+  const pq: number | null = d?.price_context?.value?.value_score ?? webV;
   const verdict = conflict ? t('scan.peekConflict') : sc ? t('score.' + sc.band) : t('score.na');
   return (
     <>

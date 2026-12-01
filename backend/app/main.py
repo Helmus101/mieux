@@ -925,10 +925,6 @@ def _price_context(s: Session, uid: str, p: Dict[str, Any], lang: str = "fr", ap
             typ = typical_price.typical(app.state.off.taxo_places([p["barcode"]]).get(p["barcode"]), app.state.off, app.state.alt, p.get("quantity"), exclude=p["barcode"])
         except Exception:
             _swallowed("typical price")
-    if pq_score is None and typ:   # still no price: the value score is read from the usual price of its type, marked approximate (a real web price replaces it in the app)
-        vi_ = value_index.value_index(taxonomy.classify(p).get("type"), (p.get("score") or {}).get("total"), typ["median_per100_cents"])
-        if vi_:
-            pq_score = {**vi_, "approximate": True, "basis_source": "typical", "basis_per100_cents": typ["median_per100_cents"], "basis_pack_cents": None}
     return {"history": hist, "summary": summary, "estimate": est, "typical": typ, "your_last": own and {**own, "per100_cents": value.per100(own["unit_price_cents"], q) if q else None},
             "community": comm, "indicators": engine.indicators(p, base), "pack_size": p.get("quantity"), "value": pq_score,
             "note": tr(lang, "pc_note")}

@@ -19,7 +19,7 @@ No logins: the web app generates a session id and sends it on every request; tha
 | `products.py` | Normalises OFF records; missing nutrients stay `None` |
 | `taxo1000.py`, `taxorules.py`, `data/taxo_rules.txt` | Places each product in the Mieux taxonomy (department > category > type). See [TAXONOMY.md](TAXONOMY.md) |
 | `alt_gates.py`, `altindex.py`, `engine.py` | Alternatives: same-type gate, ranking on value and quality, variety in the top 10 |
-| `typical_price.py` | Labelled price range of the product's type when it has no price anywhere (feeds an approximate Value score only; a real web price replaces it) |
+| `typical_price.py` | Labelled price range of the product's type when it has no price anywhere (display only, no score) |
 | `value.py`, `value_index.py`, `webprice.py` | Prices: own purchases, Open Prices, web search (marked approximate) |
 | `chains.py`, `retail.py`, `market.py` | Supermarket chains per market, currency, sentences |
 | `receipts.py` | Deterministic receipt parsing (kept, not shown in the app today) |
