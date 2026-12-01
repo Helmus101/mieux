@@ -11,6 +11,6 @@ export async function searchAddress(q: string): Promise<Home[]> {
 /** Google Maps directions to a shop, from where you are (or home). The destination is the shop's name and street address when known:
  *  a bare coordinate often lands on an empty spot (OpenStreetMap pins are approximate), a name and street finds the real listing. */
 export const directionsUrl = (to: { lat: number; lon: number; name?: string | null; address?: string | null }, from?: { lat?: number; lon?: number } | null) => {
-  const dest = to.address ? `${to.name ? to.name + ', ' : ''}${to.address}` : to.name ? `${to.name} ${to.lat},${to.lon}` : `${to.lat},${to.lon}`;
+  const dest = to.address ? `${to.name ? to.name + ', ' : ''}${to.address}` : `${to.lat.toFixed(6)},${to.lon.toFixed(6)}`;   // no address: the plain pin, never a name mixed with numbers
   return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(dest)}${from?.lat != null ? `&origin=${from.lat},${from.lon}` : ''}&travelmode=walking`;
 };
