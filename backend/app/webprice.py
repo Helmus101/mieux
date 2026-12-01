@@ -29,7 +29,7 @@ FALLBACK_MODELS = ("gemini-3.8-flash", "gemini-flash-latest", "gemini-3.7-flash"
 ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 DEEPSEEK_RESPONSES = "https://api.deepseek.com/responses"
 HIT_TTL = 30 * 86400      # a found price is searched again after 30 days (the old one stays, marked stale, if the new search finds nothing)
-MISS_TTL = 1 * 86400      # a search that found nothing is retried after a day (search results vary, so one miss must not stick for long)
+MISS_TTL = 5 * 60          # a search that found nothing is repeated the next time the product is opened, after 5 minutes (so the scan card and the product page share one search, but a miss never sticks)
 _DEFAULT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CACHE_PATH = os.environ.get("WEBPRICE_CACHE") or (
     os.path.join(os.path.dirname(os.environ["OP_LOCAL"]), "webprice_cache.db")

@@ -40,3 +40,24 @@ def test_thin_type_widens_to_category_with_a_higher_minimum():
 def test_no_placement_no_estimate():
     assert typical_price.typical(None, _Off({}), _Alt({})) is None
     assert typical_price.typical({"type": None, "category": None, "level": 0}, _Off({}), _Alt({})) is None
+
+
+def test_store_without_address_is_indexed_once(monkeypatch):
+    from app import db, retail
+    calls = []
+    monkeypatch.setattr(retail, "_reverse_address", lambda lat, lon: calls.append((lat, lon)) or "12 Rue de Test 75015 Paris")
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import sessionmaker
+    eng = create_engine("sqlite://")
+    db.Base.metadata.create_all(eng)
+    s = sessionmaker(bind=eng, expire_on_commit=False)()
+    try:
+        st = db.Store(chain_id="carrefour", store_name="Carrefour Express", latitude=48.8477, longitude=2.2866, source_id="t-addr-1")
+        s.add(st); s.commit()
+        rows = [{"store_id": st.id, "lat": st.latitude, "lon": st.longitude, "address": None}]
+        retail._fill_addresses(s, rows)
+        assert rows[0]["address"] == "12 Rue de Test 75015 Paris" and s.get(db.Store, st.id).address == "12 Rue de Test 75015 Paris"
+        retail._fill_addresses(s, rows)           # already indexed: no second lookup
+        assert len(calls) == 1
+    finally:
+        s.rollback(); s.close()

@@ -753,7 +753,7 @@ def _web_price_for(s: Session, barcode: str, max_seconds: Optional[float] = None
 def product_web_price(request: Request, barcode: str, uid: str = Depends(user), s: Session = Depends(get_db)):
     """One search for a product with no price: returns {price: {pack_cents, per100_cents, stores, chains, source_urls, approximate}} or {price: null}.
 
-    Respects a cached miss: a search that already ran its full course and found nothing is not repeated (the scan peek
+    Respects a very recent miss (5 minutes): a search that ran its full course and found nothing is not repeated at once (the scan peek
     and this page would otherwise each run the same 25-second search for the same empty answer). A search cut short by
     a deadline is never cached as a miss, so it is always retried here.
     """

@@ -161,6 +161,40 @@ def _fetch_and_store(s: Session, chain_id: str, lat: float, lon: float, radius_k
     return added
 
 
+BAN_REVERSE = "https://api-adresse.data.gouv.fr/reverse/"   # Base Adresse Nationale: the official French address database (free, no key)
+
+
+def _reverse_address(lat: float, lon: float) -> Optional[str]:
+    """The street address at these coordinates ('12 Rue X 75015 Paris'), only when it is within 60 m of the shop. France only."""
+    if market.current() != "FR":
+        return None
+    try:
+        d = ch._get_json(BAN_REVERSE, {"lon": lon, "lat": lat, "limit": 1})
+        f = ((d or {}).get("features") or [None])[0]
+        p = (f or {}).get("properties") or {}
+        return p.get("label") if p.get("label") and (p.get("distance") is None or p["distance"] <= 60) else None
+    except Exception:
+        return None
+
+
+def _fill_addresses(s: Session, rows: List[Dict[str, Any]]) -> None:
+    """Many OpenStreetMap shops have no address. Look each missing one up once and keep it in the stores table, so a branch is indexed with
+    its address after its first appearance and a map link can name the street instead of a bare coordinate."""
+    changed = False
+    for r in rows:
+        if r.get("address") or r.get("store_id") is None:
+            continue
+        a = _reverse_address(r["lat"], r["lon"])
+        if a:
+            st = s.get(db.Store, r["store_id"])
+            if st is not None:
+                st.address = a
+                changed = True
+            r["address"] = a
+    if changed:
+        s.commit()
+
+
 WIDEN = (80.0, 250.0)  # when nothing is found nearby, look further (a chain listed in France may have no branch in your town)
 
 
@@ -188,4 +222,6 @@ def nearest(s: Session, chain_id: str, lat: float, lon: float, radius_km: float,
                 break
         if not near:
             _EMPTY[key] = time.time()
-    return near[:k]
+    top = near[:k]
+    _fill_addresses(s, top)
+    return top
