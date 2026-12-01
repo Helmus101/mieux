@@ -225,6 +225,13 @@ class _Local:
                 out[r[0]] = {"type": r[1], "category": r[2], "department": r[3], "level": r[4], "source": r[5]}
         return out
 
+    def taxo_codes(self, column: str, value: str, limit: int = 6000) -> List[str]:
+        """Codes placed in this Mieux type (column 'type') or category (column 'category'), most scanned first."""
+        if column not in ("type", "category") or not value:
+            return []
+        rows = self._q(f"select code from off_taxo where {column}=? order by scans desc limit ?", (value, limit))
+        return [r[0] for r in rows or []]
+
     def quick_products(self, codes: List[str]) -> List[Dict[str, Any]]:
         """Full records for these codes (only these are parsed): the expensive step happens on the final shortlist."""
         out: List[Dict[str, Any]] = []
@@ -419,6 +426,9 @@ class OFFClient:
 
     def taxo_places(self, codes: List[str]) -> Dict[str, Dict[str, Any]]:
         return self.local.taxo_places(codes)
+
+    def taxo_codes(self, column: str, value: str, limit: int = 6000) -> List[str]:
+        return self.local.taxo_codes(column, value, limit)
 
     def quick_products(self, codes: List[str]) -> List[Dict[str, Any]]:
         """Full records for the final shortlist only."""

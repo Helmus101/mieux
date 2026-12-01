@@ -39,7 +39,7 @@ def _load_dotenv() -> None:
 
 
 _load_dotenv()
-from . import alt_gates, altindex, chains as _chains, taxo1000, supabase_sync, webprice, value_index, valuescore, budget as bud, db, engine, estimate, explain as exp, market, receipts, retail, score, taxonomy, value
+from . import alt_gates, altindex, chains as _chains, taxo1000, supabase_sync, webprice, value_index, valuescore, budget as bud, db, engine, estimate, explain as exp, market, receipts, retail, score, taxonomy, typical_price, value
 from .i18n import tr
 from concurrent.futures import ThreadPoolExecutor
 from .off import OFFClient, OFFError, NotFoodError
@@ -919,7 +919,13 @@ def _price_context(s: Session, uid: str, p: Dict[str, Any], lang: str = "fr", ap
     hist = _price_history(s, uid, p["id"])
     vals = sorted(h["per100_cents"] for h in hist if h["per100_cents"] is not None and value.fresh(h["date"]))
     summary = {"n": len(hist), "median_per100_cents": vals[len(vals) // 2] if vals else None, "latest": hist[0] if hist else None}
-    return {"history": hist, "summary": summary, "estimate": est, "your_last": own and {**own, "per100_cents": value.per100(own["unit_price_cents"], q) if q else None},
+    typ = None
+    if base is None:      # no price of its own anywhere: a labelled range from real priced products of the same type (never a price for this product)
+        try:
+            typ = typical_price.typical(app.state.off.taxo_places([p["barcode"]]).get(p["barcode"]), app.state.off, app.state.alt, p.get("quantity"), exclude=p["barcode"])
+        except Exception:
+            _swallowed("typical price")
+    return {"history": hist, "summary": summary, "estimate": est, "typical": typ, "your_last": own and {**own, "per100_cents": value.per100(own["unit_price_cents"], q) if q else None},
             "community": comm, "indicators": engine.indicators(p, base), "pack_size": p.get("quantity"), "value": pq_score,
             "note": tr(lang, "pc_note")}
 

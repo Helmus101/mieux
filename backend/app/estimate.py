@@ -1,5 +1,5 @@
 """Rough per-chain price levels applied to a price that WAS observed or found. There is no guess for a product without a price:
-category and peer averages were removed on purpose. The chain indices are assumptions, not data."""
+category and peer averages were removed on purpose from prices and scores (a labelled range for display only lives in typical_price.py). The chain indices are assumptions, not data."""
 from . import market
 from typing import Any, Dict, List, Optional, Tuple
 

@@ -55,6 +55,21 @@ class AltIndex:
             except sqlite3.Error:
                 return []
 
+    def per100_of(self, codes: List[str]) -> List[float]:
+        """Fresh price per 100 g/ml (cents) of these codes, for the products the index holds a current price for."""
+        c = self._c()
+        if c is None or not codes:
+            return []
+        out: List[float] = []
+        with self._lock:
+            try:
+                for i in range(0, len(codes), 500):
+                    chunk = codes[i:i + 500]
+                    out += [r[0] for r in c.execute("select per100 from alt where price_stale=0 and per100>0 and code in (%s)" % ",".join("?" * len(chunk)), chunk).fetchall()]
+            except sqlite3.Error:
+                return []
+        return out
+
     def candidates(self, tags: List[str], type_id: Optional[str] = None, groups: Optional[List[str]] = None) -> List[Dict[str, Any]]:
         """Every eligible product in the scanned product's categories: its OFF category tags, its Mieux type and its 1000+ taxonomy groups.
         Retrieval is deliberately broad; taxonomy.substitution decides what is comparable afterwards."""
