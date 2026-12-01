@@ -23,8 +23,9 @@ These override any skill's own instructions where they conflict.
 No hidden composite score · missing nutrients stay null, never zero · allergens are hard exclusions · unknown means
 unverified, not safe · alternatives are the same kind of product by default · per-100 g comparisons only · no price claim
 without a source · purchases are not consumption. A product with no price anywhere may show a labelled range of real
-prices of its Mieux type (`typical_price.py`, middle half of at least 8 priced products); it is never a price for the product,
-never feeds a score and never ranks alternatives.
+prices of its Mieux type (`typical_price.py`, middle half of at least 8 priced products); it is never a price for the product and
+never ranks alternatives. The Value score of such a product is read from its median, marked `approximate` with
+`basis_source: typical`, and the app replaces it with a real web price when the search finds one.
 
 ## Users and markets
 

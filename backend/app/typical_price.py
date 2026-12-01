@@ -1,7 +1,7 @@
 """A labelled price RANGE for a product that has no price anywhere, from real priced products of the same kind.
 
-Never a price for this product and never an input to a score or to the alternatives ranking: it only tells the person what
-this kind of product usually costs. It uses the exact Mieux type first (sorbet among sorbets), and the whole category only
+Never a price for this product and never an input to the alternatives ranking: it tells the person what this kind of
+product usually costs, and its median gives the product an approximate Value score (basis_source 'typical'). It uses the exact Mieux type first (sorbet among sorbets), and the whole category only
 when the type has too few priced products; the range is the middle half of those prices (25th to 75th percentile), so a
 few luxury or promotional outliers do not move it. Below the minimum count there is no estimate at all."""
 import time
