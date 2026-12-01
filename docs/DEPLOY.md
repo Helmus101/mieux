@@ -23,6 +23,8 @@ Tests must pass (see [README](../README.md#test)): backend pytest, web tsc + vit
 | `mieux.db` | User data (sessions, preferences, scans) | Never rebuilt. Daily volume snapshots, kept 5 days. |
 | `webprice_cache.db` | Prices found by web search | Grows on its own |
 
+**Shop list** (`backend/app/data/stores_fr.csv.gz`, in git, ~0.8 MB): every open branch of the known chains in France with its address, from Overture Maps (free, no key). Refresh it about every 3 months: `python3 -m venv /tmp/ov && /tmp/ov/bin/pip install duckdb`, then `scripts/build_stores_overture.py` (about 15 min; duckdb is build-time only, not in requirements.txt), commit the file. Why not Google Places (billing account) or OpenStreetMap alone (approximate pins, often no address, closed shops stay listed): Overture gives an address and an open/closed status per place.
+
 The US copy (`off_local_us.db`) is not on the server while the US is out of scope; US requests use the live OFF API.
 
 Heavy rebuilds (taxonomy placements) run on a Mac, then the tables are uploaded with `fly ssh sftp` and swapped in one

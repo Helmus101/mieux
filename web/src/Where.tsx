@@ -54,7 +54,7 @@ export default function Where({ barcode, liquid }: { barcode: string; liquid?: b
             <div className="wmain">
               <b>{x.chain}</b>
               {st ? ((st.address || (st.name && st.name !== x.chain ? st.name : '')) ? <span className="mut sm">{st.address || st.name}</span> : null) : <span className="mut sm">{t('where.farOrUnknown', { r: RADIUS })}</span>}
-              {st && <a className="wroute" target="_blank" rel="noreferrer" href={directionsUrl({ lat: st.lat, lon: st.lon, name: st.name })}>{t('where.route')}</a>}
+              {st && <a className="wroute" target="_blank" rel="noreferrer" href={directionsUrl({ lat: st.lat, lon: st.lon, name: st.name, address: st.address })}>{t('where.route')}</a>}
             </div>
             <div className="wside">
               <b>{x.nearest_store ? dist(x.nearest_store.distance_m) : '—'}</b>

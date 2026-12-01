@@ -47,4 +47,4 @@ cd web && npx vite preview --host 127.0.0.1 --port 4173 & npm run test:a11y     
 A push to `main` deploys both: the web app to Vercel and the API to Fly (`backend/fly.toml`, Dockerfile). Data files live
 on the Fly volume `/data` and are not in git. Details: [docs/DEPLOY.md](docs/DEPLOY.md).
 
-Data: Open Food Facts and Open Prices contributors (ODbL).
+Data: Open Food Facts and Open Prices contributors (ODbL); shop addresses from Overture Maps Places (CDLA Permissive 2.0).

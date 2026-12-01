@@ -19,6 +19,13 @@ def _no_live_web_search(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _no_overture_branch_list(monkeypatch):
+    """The shipped France branch list must not change what the OpenStreetMap-based tests see: tests of the list install their own file."""
+    from app import retail
+    monkeypatch.setattr(retail, "_OV", {})
+
+
+@pytest.fixture(autouse=True)
 def _no_local_alt_index(monkeypatch):
     """A developer's locally built alt_index.db must not change what a test sees: tests that exercise it install their own."""
     from app import main

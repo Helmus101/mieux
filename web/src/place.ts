@@ -8,7 +8,9 @@ export async function searchAddress(q: string): Promise<Home[]> {
   try { return await api.searchAddress(q); } catch { return []; }
 }
 
-/** Google Maps search for the chain around the shop's position. OpenStreetMap pins are approximate (a bare coordinate or a guessed address can land
- *  on an empty spot or the wrong number), so Google's own, current listings around the pin decide which branch it is. */
-export const directionsUrl = (to: { lat: number; lon: number; name?: string | null }) =>
-  `https://www.google.com/maps/search/${encodeURIComponent(to.name || 'supermarché')}/@${to.lat.toFixed(6)},${to.lon.toFixed(6)},17z`;
+/** Google Maps search for the shop: its name and street address when known (they come from Overture Maps and are exact), otherwise the chain
+ *  around its position (OpenStreetMap pins are approximate). Google's own listing then shows the opening hours and whether it is open. */
+export const directionsUrl = (to: { lat: number; lon: number; name?: string | null; address?: string | null }) =>
+  to.address
+    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${to.name ? to.name + ', ' : ''}${to.address}`)}`
+    : `https://www.google.com/maps/search/${encodeURIComponent(to.name || 'supermarché')}/@${to.lat.toFixed(6)},${to.lon.toFixed(6)},17z`;

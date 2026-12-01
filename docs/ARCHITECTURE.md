@@ -21,7 +21,7 @@ No logins: the web app generates a session id and sends it on every request; tha
 | `alt_gates.py`, `altindex.py`, `engine.py` | Alternatives: same-type gate, ranking on value and quality, variety in the top 10 |
 | `typical_price.py` | Labelled price range of the product's type when it has no price anywhere (display only, no score) |
 | `value.py`, `value_index.py`, `webprice.py` | Prices: own purchases, Open Prices, web search (marked approximate) |
-| `chains.py`, `retail.py`, `market.py` | Supermarket chains per market, currency, sentences |
+| `chains.py`, `retail.py`, `market.py` | Supermarket chains per market, currency, sentences. "Where to buy" reads `data/stores_fr.csv.gz` (open branches with street addresses, from Overture Maps); OpenStreetMap only when that file is missing |
 | `receipts.py` | Deterministic receipt parsing (kept, not shown in the app today) |
 
 ## How an alternatives request works

@@ -69,3 +69,36 @@ def test_pickup_and_drive_points_are_not_shops():
         assert retail._NOT_A_SHOP.search(name), name
     for name in ("Carrefour City", "Auchan Supermarché Paris Dupleix", "Monoprix", "Lidl", "Franprix"):
         assert not retail._NOT_A_SHOP.search(name), name
+
+
+def test_overture_branch_list_gives_exact_addresses(monkeypatch, tmp_path):
+    import csv, gzip
+    from app import retail
+    p = tmp_path / "stores.csv.gz"
+    with gzip.open(p, "wt", encoding="utf-8", newline="") as f:
+        w = csv.writer(f); w.writerow(["chain_id", "name", "address", "lat", "lon", "confidence", "release"])
+        w.writerow(["carrefour", "Carrefour City", "154 Rue St Charles, 75015 Paris", 48.84244, 2.281636, 0.8, "r"])
+        w.writerow(["carrefour", "Carrefour Express", "151 Rue de la Convention, 75015 Paris", 48.83905, 2.29273, 0.98, "r"])
+        w.writerow(["carrefour", "Carrefour Marseille", "1 Rue Test, 13001 Marseille", 43.2965, 5.3698, 0.9, "r"])
+    monkeypatch.setattr(retail, "_OV_PATH", str(p)); monkeypatch.setattr(retail, "_OV", None)
+    near = retail.nearest(None, "carrefour", 48.84745, 2.2905, 2, k=3, refresh=False, widen=False)
+    assert [x["name"] for x in near] == ["Carrefour City", "Carrefour Express"]            # nearest first
+    assert near[0]["address"] == "154 Rue St Charles, 75015 Paris"
+    assert retail.nearest(None, "carrefour", 48.9, 2.5, 1, k=3, refresh=False, widen=False) == []   # nothing inside the radius
+    assert retail.nearest(None, "carrefour", 48.9, 2.5, 1, k=3, refresh=False, widen=True)[0]["name"] == "Carrefour Express"   # widened: the nearest one further away
+
+
+def test_overture_names_are_tidied_and_duplicates_dropped(monkeypatch, tmp_path):
+    import csv, gzip
+    from app import retail
+    assert retail._tidy_name("carrefour", "City Paris Entrepreneurs 54") == "Carrefour City"
+    assert retail._tidy_name("intermarche", "Express Paris") == "Intermarché Express"
+    assert retail._tidy_name("monoprix", "MONOP PONDICHERY") == "Monop Pondichery"
+    assert retail._tidy_name("lidl", "Lidl") == "Lidl"
+    p = tmp_path / "s.csv.gz"
+    with gzip.open(p, "wt", encoding="utf-8", newline="") as f:
+        w = csv.writer(f); w.writerow(["chain_id", "name", "address", "lat", "lon", "confidence", "release"])
+        w.writerow(["intermarche", "Express Paris", "81 83 Rue St Charles, 75015 Paris", 48.847293, 2.286379, 0.8, "r"])
+        w.writerow(["intermarche", "Intermarche Express", "83 Rue Saint-Charles, 75015 Paris", 48.84735, 2.28641, 0.9, "r"])
+    monkeypatch.setattr(retail, "_OV_PATH", str(p)); monkeypatch.setattr(retail, "_OV", None)
+    assert len(retail.nearest(None, "intermarche", 48.8474, 2.2905, 2, k=5, refresh=False, widen=False)) == 1
