@@ -959,3 +959,10 @@ h2{margin-top:36px}
 .bl-enter>*:nth-child(2){animation-delay:.05s}.bl-enter>*:nth-child(3){animation-delay:.1s}.bl-enter>*:nth-child(4){animation-delay:.15s}
 @keyframes bl-in{from{opacity:0;transform:translateY(12px)}}
 @media (prefers-reduced-motion:reduce){.bl-enter>*{animation:none}.bl-progress{animation:none;display:none}.bl-filter,.bl-feature-go{transition:none}}
+
+/* usual-price range under "Prix introuvable": a plain block (the generic .twoscores .mut rules would turn it into a flex row) */
+.twoscores>div{min-width:0}
+.typ{display:block; margin-top:8px}
+.typ b{display:block; font-size:15px; color:var(--ink)}
+.typ span{display:inline-block; margin:4px 0}
+.typ small{display:block; font-size:12px; line-height:1.35; color:var(--mut)}
