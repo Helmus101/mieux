@@ -61,3 +61,11 @@ def test_found_price_never_expires_and_a_miss_does(monkeypatch, tmp_path):
     assert webprice._cached("3000000000002")[0] is False                                           # a miss older than 30 days is searched again
     db.execute("update webprice set at=?", (time.time() - 10 * 86400,)); db.commit()
     assert webprice._cached("3000000000002")[0] is True                                            # ten days old: still remembered, no new search
+
+
+def test_pickup_and_drive_points_are_not_shops():
+    from app import retail
+    for name in ("Auchan Piéton Paris St-Charles", "Carrefour Drive Piéton", "Leclerc Drive", "Intermarché Retrait", "Auchan Click & Collect"):
+        assert retail._NOT_A_SHOP.search(name), name
+    for name in ("Carrefour City", "Auchan Supermarché Paris Dupleix", "Monoprix", "Lidl", "Franprix"):
+        assert not retail._NOT_A_SHOP.search(name), name

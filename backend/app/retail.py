@@ -119,6 +119,11 @@ def confirm(s: Session, product_id: str, chain_id: str, url: Optional[str] = Non
 
 
 # ---------------------------------------------------------------- 2. geographic discovery (stores table = cache of OpenStreetMap)
+# Order-pickup and drive points are listed under the chain's name in OpenStreetMap ("Auchan Piéton Paris St-Charles", "Carrefour Drive"):
+# nobody can walk in and shop there, so they are never offered as a place to buy.
+_NOT_A_SHOP = re.compile(r"pi[eé]ton|\bdrive\b|retrait|point relais|click\s*(?:&|and|et)?\s*collect|\bcollect\b|livraison|entrepôt|entrepot", re.I)
+
+
 def _own_address(a: Optional[str]) -> Optional[str]:
     """Addresses come from OpenStreetMap's own tags ('12 Rue X, Paris'). A short-lived experiment filled gaps by reverse-geocoding the pin
     ('75 Rue X 75015 Paris', no comma): that gave a wrong house number (the pin is approximate), so those are never shown."""
@@ -131,6 +136,8 @@ def _near(s: Session, chain_id: str, lat: float, lon: float, radius_km: float) -
     q = s.query(db.Store).filter(db.Store.chain_id == chain_id, db.Store.active.is_(True), db.Store.latitude.between(lat - dlat, lat + dlat), db.Store.longitude.between(lon - dlon, lon + dlon))
     out = []
     for r in q.all():
+        if r.store_name and _NOT_A_SHOP.search(r.store_name):
+            continue
         d = haversine_m(lat, lon, r.latitude, r.longitude)
         if d <= radius_km * 1000:
             out.append({"name": r.store_name or NAME_OF.get(chain_id), "address": _own_address(r.address), "lat": r.latitude, "lon": r.longitude, "distance_m": round(d), "store_id": r.id})
@@ -155,6 +162,8 @@ def _fetch_and_store(s: Session, chain_id: str, lat: float, lon: float, radius_k
             sid = f"{el.get('osm_type', 'x')}{el.get('osm_id', el.get('place_id'))}"
             if s.query(db.Store.id).filter_by(source_id=sid).first():
                 found = True
+                continue
+            if _NOT_A_SHOP.search(el.get("name") or el.get("display_name", "").split(",")[0]):
                 continue
             a = el.get("address") or {}
             addr = ", ".join(x for x in [" ".join(y for y in [a.get("house_number"), a.get("road")] if y), a.get("city") or a.get("town") or a.get("village")] if x)
