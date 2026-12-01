@@ -22,7 +22,7 @@ export default function Where({ barcode, liquid }: { barcode: string; liquid?: b
   const home = useProfile((st) => st.place);
   const country = useProfile((st) => st.country);
   const mine = (useProfile((st) => st.chains) ?? []).filter((id) => chainsFor(country).some((c) => c.id === id));
-  const [res, setRes] = useState<any | null>(null), [pos, setPos] = useState<{ lat: number; lon: number } | null>(null), [useHere, setUseHere] = useState(false);
+  const [res, setRes] = useState<any | null>(null), [useHere, setUseHere] = useState(false);
   const all = false;
   const [more, setMore] = useState(false), [msg, setMsg] = useState(''), [busy, setBusy] = useState(false);
   const hasHome = home?.lat != null;
@@ -32,7 +32,7 @@ export default function Where({ barcode, liquid }: { barcode: string; liquid?: b
     const wantLive = here || !hasHome;
     const live = wantLive ? await new Promise<GeolocationPosition | null>((ok) => navigator.geolocation ? navigator.geolocation.getCurrentPosition(ok, () => ok(null), { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 }) : ok(null)) : null;
     const p = live ? { lat: live.coords.latitude, lon: live.coords.longitude } : hasHome ? { lat: home!.lat!, lon: home!.lon! } : null;
-    setPos(p); setUseHere(!!live);
+    setUseHere(!!live);
     if (!p) { setMsg(t('where.denied')); setBusy(false); return; }
     try { setRes(norm(await api.retailers(barcode, p.lat, p.lon, RADIUS, everyChain ? [] : mine))); haptic('success'); } catch (e: any) { haptic('error'); const m = friendlyError(e); setMsg(`${m.title} : ${m.why}`); }
     setBusy(false);
@@ -54,7 +54,7 @@ export default function Where({ barcode, liquid }: { barcode: string; liquid?: b
             <div className="wmain">
               <b>{x.chain}</b>
               {st ? ((st.address || (st.name && st.name !== x.chain ? st.name : '')) ? <span className="mut sm">{st.address || st.name}</span> : null) : <span className="mut sm">{t('where.farOrUnknown', { r: RADIUS })}</span>}
-              {st && <a className="wroute" target="_blank" rel="noreferrer" href={directionsUrl({ lat: st.lat, lon: st.lon, name: st.name, address: st.address }, pos)}>{t('where.route')}</a>}
+              {st && <a className="wroute" target="_blank" rel="noreferrer" href={directionsUrl({ lat: st.lat, lon: st.lon, name: st.name })}>{t('where.route')}</a>}
             </div>
             <div className="wside">
               <b>{x.nearest_store ? dist(x.nearest_store.distance_m) : '—'}</b>

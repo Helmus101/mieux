@@ -8,9 +8,7 @@ export async function searchAddress(q: string): Promise<Home[]> {
   try { return await api.searchAddress(q); } catch { return []; }
 }
 
-/** Google Maps directions to a shop, from where you are (or home). The destination is the shop's name and street address when known:
- *  a bare coordinate often lands on an empty spot (OpenStreetMap pins are approximate), a name and street finds the real listing. */
-export const directionsUrl = (to: { lat: number; lon: number; name?: string | null; address?: string | null }, from?: { lat?: number; lon?: number } | null) => {
-  const dest = to.address ? `${to.name ? to.name + ', ' : ''}${to.address}` : `${to.lat.toFixed(6)},${to.lon.toFixed(6)}`;   // no address: the plain pin, never a name mixed with numbers
-  return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(dest)}${from?.lat != null ? `&origin=${from.lat},${from.lon}` : ''}&travelmode=walking`;
-};
+/** Google Maps search for the chain around the shop's position. OpenStreetMap pins are approximate (a bare coordinate or a guessed address can land
+ *  on an empty spot or the wrong number), so Google's own, current listings around the pin decide which branch it is. */
+export const directionsUrl = (to: { lat: number; lon: number; name?: string | null }) =>
+  `https://www.google.com/maps/search/${encodeURIComponent(to.name || 'supermarché')}/@${to.lat.toFixed(6)},${to.lon.toFixed(6)},17z`;

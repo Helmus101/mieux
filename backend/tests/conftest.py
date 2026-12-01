@@ -19,13 +19,6 @@ def _no_live_web_search(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
-def _no_live_address_lookup(monkeypatch):
-    """Tests never call the French address service."""
-    from app import retail
-    monkeypatch.setattr(retail, "_reverse_address", lambda lat, lon: None)
-
-
-@pytest.fixture(autouse=True)
 def _no_local_alt_index(monkeypatch):
     """A developer's locally built alt_index.db must not change what a test sees: tests that exercise it install their own."""
     from app import main

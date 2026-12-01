@@ -3,6 +3,7 @@
    retailer catalogue adapters plug in through CATALOGUES when a chain gives permitted access).
 2. Where is the nearest branch of each?  -> stores (OpenStreetMap, cached in our own table, so a repeat search is instant)."""
 import math
+import re
 import time
 from datetime import datetime
 from typing import Any, Dict, List, Optional
@@ -118,6 +119,12 @@ def confirm(s: Session, product_id: str, chain_id: str, url: Optional[str] = Non
 
 
 # ---------------------------------------------------------------- 2. geographic discovery (stores table = cache of OpenStreetMap)
+def _own_address(a: Optional[str]) -> Optional[str]:
+    """Addresses come from OpenStreetMap's own tags ('12 Rue X, Paris'). A short-lived experiment filled gaps by reverse-geocoding the pin
+    ('75 Rue X 75015 Paris', no comma): that gave a wrong house number (the pin is approximate), so those are never shown."""
+    return None if a and "," not in a and re.search(r"\b\d{5}\b", a) else a
+
+
 def _near(s: Session, chain_id: str, lat: float, lon: float, radius_km: float) -> List[Dict[str, Any]]:
     dlat = radius_km / 111.0
     dlon = radius_km / (111.0 * max(0.2, math.cos(math.radians(lat))))
@@ -126,7 +133,7 @@ def _near(s: Session, chain_id: str, lat: float, lon: float, radius_km: float) -
     for r in q.all():
         d = haversine_m(lat, lon, r.latitude, r.longitude)
         if d <= radius_km * 1000:
-            out.append({"name": r.store_name or NAME_OF.get(chain_id), "address": r.address, "lat": r.latitude, "lon": r.longitude, "distance_m": round(d), "store_id": r.id})
+            out.append({"name": r.store_name or NAME_OF.get(chain_id), "address": _own_address(r.address), "lat": r.latitude, "lon": r.longitude, "distance_m": round(d), "store_id": r.id})
     return sorted(out, key=lambda x: x["distance_m"])
 
 
@@ -161,40 +168,6 @@ def _fetch_and_store(s: Session, chain_id: str, lat: float, lon: float, radius_k
     return added
 
 
-BAN_REVERSE = "https://api-adresse.data.gouv.fr/reverse/"   # Base Adresse Nationale: the official French address database (free, no key)
-
-
-def _reverse_address(lat: float, lon: float) -> Optional[str]:
-    """The street address at these coordinates ('12 Rue X 75015 Paris'), only when it is within 60 m of the shop. France only."""
-    if market.current() != "FR":
-        return None
-    try:
-        d = ch._get_json(BAN_REVERSE, {"lon": lon, "lat": lat, "limit": 1})
-        f = ((d or {}).get("features") or [None])[0]
-        p = (f or {}).get("properties") or {}
-        return p.get("label") if p.get("label") and (p.get("distance") is None or p["distance"] <= 60) else None
-    except Exception:
-        return None
-
-
-def _fill_addresses(s: Session, rows: List[Dict[str, Any]]) -> None:
-    """Many OpenStreetMap shops have no address. Look each missing one up once and keep it in the stores table, so a branch is indexed with
-    its address after its first appearance and a map link can name the street instead of a bare coordinate."""
-    changed = False
-    for r in rows:
-        if r.get("address") or r.get("store_id") is None:
-            continue
-        a = _reverse_address(r["lat"], r["lon"])
-        if a:
-            st = s.get(db.Store, r["store_id"])
-            if st is not None:
-                st.address = a
-                changed = True
-            r["address"] = a
-    if changed:
-        s.commit()
-
-
 WIDEN = (80.0, 250.0)  # when nothing is found nearby, look further (a chain listed in France may have no branch in your town)
 
 
@@ -222,6 +195,4 @@ def nearest(s: Session, chain_id: str, lat: float, lon: float, radius_km: float,
                 break
         if not near:
             _EMPTY[key] = time.time()
-    top = near[:k]
-    _fill_addresses(s, top)
-    return top
+    return near[:k]
