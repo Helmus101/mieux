@@ -62,7 +62,7 @@ export default function ScanPeek({ code, onExpandedChange, onClose }: { code: st
         </div>
         <div className="peek-scores">
           <div><span className="peek-cap">{t('score.quality')}</span><div className="peek-n" style={{ color }}>{sc ? sc.total : '–'}<i>/100</i></div><small>{verdict}</small></div>
-          <div><span className="peek-cap">{t('score.value')}</span><div className="peek-n" style={{ color: pq == null ? 'var(--mut)' : pq >= 65 ? 'var(--accent)' : pq >= 40 ? 'var(--warn)' : 'var(--bad)' }}>{pq != null ? <>{pq}<i>/100</i></> : priceDone ? '–' : <span className="mini-ring" aria-hidden />}</div><small>{pq == null && priceDone && d ? t('score.pqNone') : pq == null ? t('alt.pricing') : t('score.pq')}</small></div>
+          <div aria-live="polite" aria-busy={!priceDone}><span className="peek-cap">{t('score.value')}</span><div className="peek-n" style={{ color: pq == null ? 'var(--mut)' : pq >= 65 ? 'var(--accent)' : pq >= 40 ? 'var(--warn)' : 'var(--bad)' }}>{pq != null ? <>{pq}<i>/100</i></> : priceDone ? '–' : <span className="mini-ring" aria-hidden />}</div><small>{pq == null && priceDone && d ? t('score.pqNone') : pq == null ? t('alt.pricing') : t('score.pq')}</small></div>
         </div>
         <span className="peek-grip" aria-hidden />
       </>}
