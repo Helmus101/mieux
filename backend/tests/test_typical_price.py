@@ -72,4 +72,6 @@ def test_found_price_never_expires_and_a_miss_does(monkeypatch, tmp_path):
     db = webprice._db()
     db.execute("update webprice set at=?", (time.time() - 10 * 365 * 86400,)); db.commit()      # ten years old
     assert webprice._cached("3000000000001")[0] is True and webprice._cached("3000000000001")[1]["pack_cents"] == 500
-    assert webprice._cached("3000000000002")[0] is False                                           # an old miss is searched again
+    assert webprice._cached("3000000000002")[0] is False                                           # a miss older than 30 days is searched again
+    db.execute("update webprice set at=?", (time.time() - 10 * 86400,)); db.commit()
+    assert webprice._cached("3000000000002")[0] is True                                            # ten days old: still remembered, no new search

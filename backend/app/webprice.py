@@ -29,7 +29,7 @@ FALLBACK_MODELS = ("gemini-3.8-flash", "gemini-flash-latest", "gemini-3.7-flash"
 ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 DEEPSEEK_RESPONSES = "https://api.deepseek.com/responses"
 HIT_TTL = float("inf")    # a found price is kept for good in webprice_cache.db on the Fly volume and shared by every user: it is never searched again (only a miss is retried)
-MISS_TTL = 5 * 60          # a search that found nothing is repeated the next time the product is opened, after 5 minutes (so the scan card and the product page share one search, but a miss never sticks)
+MISS_TTL = 30 * 86400    # a search that found nothing is remembered in webprice_cache.db (Fly volume) for 30 days, for every user: nobody pays for the same failed search again
 _DEFAULT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CACHE_PATH = os.environ.get("WEBPRICE_CACHE") or (
     os.path.join(os.path.dirname(os.environ["OP_LOCAL"]), "webprice_cache.db")
