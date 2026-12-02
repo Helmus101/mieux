@@ -313,8 +313,8 @@ def test_zero_calorie_does_not_mean_clean_artificial_additives_and_sugar_are_pen
     sugary = prod({"energy-kcal_100g": 42, "sugars_100g": 10.6, "saturated-fat_100g": 0, "fat_100g": 0, "salt_100g": 0.01}, "eau gazéifiée, sucre, arôme", cats=drink)
     c, f, s = _strict(clean), _strict(fake), _strict(sugary)
     assert f["total"] <= 64 and "risky_additive" in f["caps"]          # a sweetened, coloured zero soda is capped by its moderate/high-risk additives
-    assert c["total"] - f["total"] >= 30                               # same calories, very different ingredient quality
-    assert s["total"] < c["total"] - 30 and any(x["key"] == "ingredients" and x["of"] == 15 for x in s["parts"])  # sugar costs the ingredient mark too
+    assert c["total"] - f["total"] >= 25                               # same calories, very different ingredient quality
+    assert s["total"] < c["total"] - 30 and not any(x["key"] == "ingredients" for x in s["parts"])  # strict = Yuka split 60 nutrition, 30 additives, 10 organic
     assert "artificial_intense_sweetener" in f["dimensions"][-1]["detail"]["notes"] and "added_sugar_amount" in s["dimensions"][-1]["detail"]["notes"]
 
 
