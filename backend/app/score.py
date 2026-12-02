@@ -498,7 +498,8 @@ def quality(p: Dict[str, Any], organic: bool = False, raw: Optional[Dict[str, An
     total = nq if iq is None else .8 * nq + .2 * iq
     if strict:  # Yuka's published split is 60 % nutrition / 30 % additives / 10 % organic; ingredient quality keeps a
         # smaller share (15 %) because it carries what Nutri-Score cannot see: added-sugar amount, artificial additives, NOVA 4.
-        total = .60 * nq + .30 * dscore["additives"][0] + (10 if organic else 0)  # exactly Yuka's split
+        ing_mark = dscore["ingredients"][0] if dscore["ingredients"][0] is not None else 50.0  # no ingredient list: neither a bonus nor a penalty
+        total = .55 * nq + .30 * dscore["additives"][0] + .15 * ing_mark + (10 if organic else 0)
     caps = []
     total2 = total if strict else min(total, nq + 8)
     if total2 < total:
@@ -515,8 +516,8 @@ def quality(p: Dict[str, Any], organic: bool = False, raw: Optional[Dict[str, An
         total2 = min(total2, 64); caps.append("serious_weakness")
     total = round(min(100.0, max(0.0, total2)))  # the organic bonus can push the raw total past 100
     if strict:
-        parts = [{"key": "nutrition", "got": round(.60 * nq, 1), "of": 60}, {"key": "additives", "got": round(.30 * dscore["additives"][0], 1), "of": 30},
-                 {"key": "organic", "got": 10 if organic else 0, "of": 10}]
+        parts = [{"key": "nutrition", "got": round(.55 * nq, 1), "of": 55}, {"key": "additives", "got": round(.30 * dscore["additives"][0], 1), "of": 30},
+                 {"key": "ingredients", "got": round(.15 * ing_mark, 1), "of": 15}, {"key": "organic", "got": 10 if organic else 0, "of": 10}]
     else:
         parts = [{"key": "nutrition", "got": round(.8 * nq, 1), "of": 80}, {"key": "ingredients", "got": round(.2 * (iq if iq is not None else nq), 1), "of": 20}]
     uncapped = round(sum(x["got"] for x in parts))
