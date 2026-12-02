@@ -218,8 +218,9 @@ def test_additive_table_is_complete_consistent_and_cited():
 
 def test_strict_mode_caps_nutriscore_d_and_e_at_49_and_uses_yuka_penalties():
     from app.score import quality, d_additives
-    assert d_additives(["en:e202"], strict=True)[0] == 70 and d_additives(["en:e407"], strict=True)[0] == 85   # high -30, moderate -15 of the additive score (Yuka)
-    assert d_additives(["en:e471"], strict=True)[0] == 70 and d_additives(["en:e481"], strict=True)[0] == 85   # emulsifiers follow Yuka: E471 high, E481 moderate
+    assert d_additives(["en:e202"], strict=True)[0] == 0 and d_additives(["en:e407"], strict=True)[0] == 85   # high risk takes the whole additive part, moderate -15 (Yuka)
+    assert d_additives(["en:e471"], strict=True)[0] == 0 and d_additives(["en:e481"], strict=True)[0] == 85   # emulsifiers follow Yuka: E471 high, E481 moderate
+    assert d_additives(["en:e471", "en:e481"], strict=True)[0] == 0                                           # Lu Pelletier toast brioche: app said 40, Yuka 8
     choc = {"energy-kcal_100g": 540, "fat_100g": 30, "saturated-fat_100g": 11, "sugars_100g": 45, "salt_100g": 0.1, "fiber_100g": 2, "proteins_100g": 6}
     p = prod(choc, "sucre, huile, noisettes", cats=("en:snacks",))
     s = quality(p, True, {**p["scoreInputs"], "strict": True})                       # organic would add 10 points, still capped by the D/E rule
