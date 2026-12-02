@@ -207,8 +207,8 @@ def ns_letter(points: int) -> str:
     return "A" if points <= 0 else "B" if points <= 2 else "C" if points <= 10 else "D" if points <= 18 else "E"
 
 
-# Nutri-Score points -> nutritional quality /100. Deliberately demanding: B ends near 76, C near 48, D near 20, E collapses.
-_NQ = [(-15, 100), (0, 92), (2, 76), (10, 48), (18, 20), (30, 4), (40, 0)]
+# Nutri-Score points -> nutritional quality /100. Deliberately demanding: B ends near 76, C near 48, D from 32 down to 12, E collapses.
+_NQ = [(-15, 100), (0, 92), (2, 76), (10, 48), (11, 32), (18, 12), (30, 3), (40, 0)]  # D starts a step below C (Yuka rates letters, not a smooth slope)
 
 
 MILK_OR_PLANT = re.compile(r"(?:^|\s)en:(?:milks|plant-based-beverages|plant-milks|dairy-drinks|milk-substitutes|soy-milks|oat-drinks|almond-drinks|rice-drinks)\b")
@@ -322,6 +322,8 @@ def d_additives(adds: List[str], strict: bool = False):
         info = additive_info(a)
         items.append({"code": a.lower().replace("en:", ""), "level": lvl, "balanced": additive_level(a, False)[0], "known": known, "name": info["name"], "note": info["why"] or ADD_NOTE[lvl], "use": info["use"], "found": info["found"]})
         pen += pens[lvl]
+    if strict and any(i["level"] == "D" for i in items):
+        pen = 100  # Yuka: one high-risk additive takes the whole additive part, not 30 points of it
     return max(0.0, 100.0 - pen), {"items": items, "count": len(items)}
 
 
