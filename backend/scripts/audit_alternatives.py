@@ -27,7 +27,7 @@ def review(path):
 def run(n, out, offset=0):
     import os, sys, json, time, sqlite3
     sys.path.insert(0, '.')
-    for k in ("DEEPSEEK_API_KEY","GEMINI_API_KEY","SERPER_API_KEY","LANGSEARCH_API_KEY","PARALLEL_API_KEY","BRAVE_API_KEY","SUPABASE_URL"):
+    for k in (GEMINI_API_KEY","SERPER_API_KEY","LANGSEARCH_API_KEY","PARALLEL_API_KEY","BRAVE_API_KEY","SUPABASE_URL"):
         os.environ[k] = ""
     os.environ.setdefault("DATABASE_URL", "sqlite:///./audit.db")
     os.environ.setdefault("JWT_SECRET_KEY", "x"*40)
