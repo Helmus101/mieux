@@ -111,6 +111,31 @@ def _chain(nid: str, nodes: Dict[str, Any]) -> Dict[str, Optional[str]]:
     return {"type": nid if lvl == 3 else None, "category": cat, "department": dep, "level": lvl}
 
 
+def _refuses(veto: Any, nt: str, type_name: Optional[str]) -> bool:
+    """A veto match counts unless the matched word is part of the type's own name ("rillettes" in "Rillettes de saumon")."""
+    own = set(norm(type_name).split())
+    return bool(nt) and any(m.group(0).split()[0] not in own for m in veto.finditer(nt))
+
+
+def vetoed(tid: Optional[str], name: Optional[str], generic_name: Optional[str] = None) -> bool:
+    """True when a rule for this type refuses the name (its veto matches). The alias fallback in taxo1000 honours it, so a name a rule
+    keeps out on purpose (a salmon millefeuille from "Saumon fumé") is not let back in through the type's plain-word alias."""
+    if not tid:
+        return False
+    L = load()
+    nt = norm(" ".join(x for x in (name, generic_name) if x))
+    return any(r[0] == tid and r[3] is not None and _refuses(r[3], nt, L["nodes"].get(tid, {}).get("name_fr")) for r in L["rules"])
+
+
+# Name types the "tags confirm the name" rule never applies to: a catch-all, or a raw/fresh/dry form whose processed form
+# (smoked, breaded, canned, cooked, capsule) is told apart by the tags, not the name ("Norwegian salmon" tagged smoked salmon).
+_RAW_FORM_TYPE = re.compile(r"(?<!^miel )non précis|frais\b|fraîche|sèche|secs?\b|moulu|grillées? salées|noix de cajou$", re.I)
+_PULSES = "D_09_LEGUMINEUSES"
+_DRY_TYPE = re.compile(r"\bsec(he)?s?\b|\bsèches?\b", re.I)
+_DRY_WORD = re.compile(r"\b(secs?|seches?|dried|dry|sachet)\b")
+_LEAD = re.compile(r"(?:\d+\s*(?:x\s*)?|x\s*\d+\s*|mini\s*|lot de \d+\s*)+")   # "2 Boudins", "Mini-Boudins", "x4 ...": still the head noun
+
+
 def match(name: Optional[str], generic_name: Optional[str] = None, tags: Optional[Sequence[str]] = None) -> Optional[Dict[str, Any]]:
     """Earliest rule that hits on the name or on the tags. None when no rule hits."""
     L = load()
@@ -125,6 +150,7 @@ def match(name: Optional[str], generic_name: Optional[str] = None, tags: Optiona
     best_name = None   # (start position, rule order) - the product's head noun is the first one named, so the earliest hit wins
     best_tag = None
     best_spec = None   # best hit among the non-catch-all rules
+    confirmed = set()   # name-hit types whose own tag pattern also matches the product's tags
     for k in todo:
         tid, nre, tre, veto, i = rules[k]
         ch = None
@@ -133,7 +159,7 @@ def match(name: Optional[str], generic_name: Optional[str] = None, tags: Optiona
             if ch["department"] not in _DISH_DEPTS:
                 continue
         hit = nre.search(nt) if (nre is not None and nt) else None
-        if hit and not (veto and veto.search(nt)):
+        if hit and not (veto and _refuses(veto, nt, L["nodes"][tid]["name_fr"])):
             ch = ch or _chain(tid, L["nodes"])
             if ch["department"] == "D_25_BOISSONS_ALCOOLISEES" and (ch["category"] != "C_25_BOISSONS_ALCOOLISEES_BIERES" or hit.start() > 0) and _NOT_ALCOHOL.search(nt):
                 hit = None
@@ -151,7 +177,11 @@ def match(name: Optional[str], generic_name: Optional[str] = None, tags: Optiona
                     best_name = (key, tid)
                 if "non précis" not in L["nodes"][tid]["name_fr"] and (best_spec is None or key < best_spec[0]):
                     best_spec = (key, tid)
+        if hit and tre is not None and tt and tre.search(tt):
+            confirmed.add(tid)   # the tags say the same thing as the name
         if best_tag is None and tre is not None and tt and tre.search(tt):
+            if veto and best_name is not None and _refuses(veto, nt, L["nodes"][tid]["name_fr"]):
+                continue   # the tag says "offals" but this rule's own veto refuses the name ("boudins blancs"), and the name has its own type
             ch = ch or _chain(tid, L["nodes"])
             # a tag says "oranges" but the name says "Boisson orange": the form word in the name wins over an ingredient tag
             if ch["department"] == "D_25_BOISSONS_ALCOOLISEES" and ch["category"] != "C_25_BOISSONS_ALCOOLISEES_BIERES" and _NOT_ALCOHOL.search(nt):
@@ -164,7 +194,14 @@ def match(name: Optional[str], generic_name: Optional[str] = None, tags: Optiona
     pick = None
     if best_name and best_tag and "non précis" in L["nodes"][best_tag[1]]["name_fr"] and "non précis" not in L["nodes"][best_name[1]]["name_fr"]:
         best_tag = None    # a catch-all tag ("shellfish") never beats a specific name ("anneaux d'encornet")
-    if best_name and (best_name[0][0] == 0 or not best_tag):
+    if best_name and best_name[1] in confirmed and not _RAW_FORM_TYPE.search(L["nodes"][best_name[1]]["name_fr"]):
+        best_tag = None    # name and tags agree ("Sabra Houmous" tagged en:hummus): an earlier, broader tag ("dips") never overrides that
+    if best_name and best_tag and best_tag[1] != best_name[1] and _DRY_TYPE.search(L["nodes"][best_name[1]]["name_fr"]) \
+            and not _DRY_WORD.search(nt or "") and _chain(best_name[1], L["nodes"])["department"] == _PULSES and _chain(best_tag[1], L["nodes"])["department"] == _PULSES \
+            and L["nodes"][best_tag[1]]["level"] == 3 and not _DRY_TYPE.search(L["nodes"][best_tag[1]]["name_fr"]):
+        return {**_chain(best_tag[1], L["nodes"]), "source": "tag", "rule": best_tag[0] + 1}   # "Haricots rouges" tagged canned: the tags say the form
+    lead = _LEAD.match(nt or "")
+    if best_name and (best_name[0][0] <= (lead.end() if lead else 0) or not best_tag):
         pick = (best_name[1], "name", best_name[0][2])
     elif best_tag:
         if best_name and L["nodes"][best_tag[1]]["level"] < 3 and L["nodes"][best_name[1]]["level"] == 3:

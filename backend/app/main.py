@@ -40,7 +40,7 @@ def _load_dotenv() -> None:
 
 
 _load_dotenv()
-from . import alt_gates, altindex, chains as _chains, taxo1000, supabase_sync, webprice, value_index, valuescore, budget as bud, db, engine, estimate, explain as exp, market, receipts, retail, score, taxonomy, value
+from . import alt_gates, altindex, chains as _chains, taxo1000, supabase_sync, webprice, value_index, valuescore, budget as bud, db, engine, estimate, explain as exp, market, receipts, retail, score, taxonomy, typical_price, value
 from .i18n import tr
 from concurrent.futures import ThreadPoolExecutor
 from .off import OFFClient, OFFError, NotFoodError
@@ -762,7 +762,7 @@ def _web_price_for(s: Session, barcode: str, max_seconds: Optional[float] = None
 def product_web_price(request: Request, barcode: str, uid: str = Depends(user), s: Session = Depends(get_db)):
     """One search for a product with no price: returns {price: {pack_cents, per100_cents, stores, chains, source_urls, approximate}} or {price: null}.
 
-    Respects a cached miss: a search that already ran its full course and found nothing is not repeated (the scan peek
+    Respects a stored miss (30 days): a search that ran its full course and found nothing is not repeated (the scan peek
     and this page would otherwise each run the same 25-second search for the same empty answer). A search cut short by
     a deadline is never cached as a miss, so it is always retried here.
     """
@@ -928,7 +928,13 @@ def _price_context(s: Session, uid: str, p: Dict[str, Any], lang: str = "fr", ap
     hist = _price_history(s, uid, p["id"])
     vals = sorted(h["per100_cents"] for h in hist if h["per100_cents"] is not None and value.fresh(h["date"]))
     summary = {"n": len(hist), "median_per100_cents": vals[len(vals) // 2] if vals else None, "latest": hist[0] if hist else None}
-    return {"history": hist, "summary": summary, "estimate": est, "your_last": own and {**own, "per100_cents": value.per100(own["unit_price_cents"], q) if q else None},
+    typ = None
+    if base is None:      # no price of its own anywhere: a labelled range from real priced products of the same type (never a price for this product)
+        try:
+            typ = typical_price.typical(app.state.off.taxo_places([p["barcode"]]).get(p["barcode"]), app.state.off, app.state.alt, p.get("quantity"), exclude=p["barcode"])
+        except Exception:
+            _swallowed("typical price")
+    return {"history": hist, "summary": summary, "estimate": est, "typical": typ, "your_last": own and {**own, "per100_cents": value.per100(own["unit_price_cents"], q) if q else None},
             "community": comm, "indicators": engine.indicators(p, base), "pack_size": p.get("quantity"), "value": pq_score,
             "note": tr(lang, "pc_note")}
 
@@ -2456,13 +2462,16 @@ def alternatives(request: Request, background: BackgroundTasks, barcode: str, bo
     oq = orig.get("quantity")
     # Nothing is offered when the product is above 90 on both its Valeur and its quality score (see alt_gates.is_great_already).
     if alt_gates.is_great_already(orig, orig_price):
-        # The scanned product already scores above 90 for this shopper's profile: no alternative beats that by enough to be worth showing.
-        res["alternatives"] = []
+        # Above 90 on both numbers: nothing beats it on quality by enough to show, but a shopper still wants a cheaper equivalent.
+        # Keep only rows at least alt_gates.GREAT_CHEAPER_BY cheaper per 100 g, so a good staple (Barilla spaghetti, store-brand
+        # basmati) never gets an empty screen and every row shown is a real saving.
+        res["alternatives"] = alt_gates.cheaper_only(res["alternatives"], orig_price)
+        _keep = {a["product"]["barcode"] for a in res["alternatives"]}
         for _k, _v in list((res.get("rankings") or {}).items()):
             if isinstance(_v, list):
-                res["rankings"][_k] = []
+                res["rankings"][_k] = [x for x in _v if isinstance(x, dict) and (((x.get("product") or {}).get("barcode")) or x.get("barcode") or x.get("code")) in _keep]
         res["already_great"] = True
-        res["no_recommendation_reason"] = tr(lang, "already_great")
+        res["no_recommendation_reason"] = None if res["alternatives"] else tr(lang, "already_great")
     if not res["alternatives"] and not res.get("already_great"):
         # Why the list is empty, so the screen can say so instead of one generic message.
         _d = res.get("diagnostics") or {}
@@ -2482,7 +2491,10 @@ def alternatives(request: Request, background: BackgroundTasks, barcode: str, bo
         if isinstance(res.get("rankings", {}).get(_k), list):
             res["rankings"][_k] = res["rankings"][_k][:engine.RANKING_SHOWN]
     if not is_account(s, uid):
-        s.add(db.AlternativeResult(user_id=uid, original_product_id=barcode, request=body.model_dump_json(), response=json.dumps(res)[:200000]))
+        # Only what was shown (barcodes), not the whole answer: the full JSON (up to 200 KB a request) filled 439 MB of the data
+        # volume and nothing reads it back. The row is still removed with the account.
+        _shown = [((a.get("product") or {}).get("barcode")) for a in res.get("alternatives") or []]
+        s.add(db.AlternativeResult(user_id=uid, original_product_id=barcode, request=body.model_dump_json(), response=json.dumps({"shown": _shown, "already_great": bool(res.get("already_great"))})))
     s.commit()
     return res
 

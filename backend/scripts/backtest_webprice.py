@@ -1,6 +1,6 @@
 """How accurate is the web-search price? Compares it with prices we KNOW (retailer exports and Open Prices, last 90 days).
 
-    cd backend && .venv/bin/python -m scripts.backtest_webprice [N]       # keys from backend/.env (DEEPSEEK_API_KEY and/or GEMINI_API_KEY); default 200 products
+    cd backend && .venv/bin/python -m scripts.backtest_webprice [N]       # keys from backend/.env (PARALLEL_API_KEY and/or GEMINI_API_KEY); default 200 products
 
 Prints the share found, and the error of price per 100 g/ml: median, and the share within 10 %, 20 %, 30 %. Decide with these numbers whether to ship."""
 import json

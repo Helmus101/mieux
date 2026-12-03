@@ -463,62 +463,6 @@ def test_search_price_needs_two_sites_that_mention_the_pack_size(monkeypatch, tm
     monkeypatch.delenv("PARALLEL_API_KEY"); assert webprice.lookup(prod, use_cache=False, http=good) is None                                                          # off without a key
 
 
-def test_deepseek_built_in_web_search_prices_are_still_verified(monkeypatch, tmp_path):
-    from app import webprice
-    for k in ("PARALLEL_API_KEY", "LANGSEARCH_API_KEY", "BRAVE_API_KEY", "SERPER_API_KEY", "WEBPRICE_PROVIDERS"):
-        monkeypatch.delenv(k, raising=False)
-    monkeypatch.setenv("DEEPSEEK_API_KEY", "d"); monkeypatch.setenv("GEMINI_API_KEY", "g")
-    webprice._down.clear(); webprice._gemini.update(down_until=0.0, error=None)
-    assert webprice.providers() == ["deepseek", "gemini"]          # DeepSeek's own search is asked first
-    monkeypatch.setenv("WEBPRICE_PROVIDERS", "deepseek"); monkeypatch.setattr(webprice, "CACHE_PATH", str(tmp_path / "wp_ds.db"))
-    monkeypatch.setattr(webprice, "_page_prices", lambda *a, **k: [])          # no live page fetch from a unit test
-    prod = {"barcode": "3017620422003", "name": "Nutella pâte à tartiner", "brand": "Ferrero", "quantity": {"amount": 400.0, "unit": "g"}}
-    calls = []
-
-    def http(method, url, headers, body):
-        calls.append((method, url, headers, body))
-        assert url == "https://api.deepseek.com/v1/tools/search" and headers["Authorization"] == "Bearer d"
-        assert 0 < len(body["query"]) <= 128 and body["count"] == 20 and body["need_content"] is False
-        return {"results": [
-            {"title": "Nutella 400 g", "snippet": "Nutella Ferrero 400 g à 3,20 €", "summary": "Pâte à tartiner", "url": "https://www.auchan.fr/a"},
-            {"title": "Nutella Ferrero 400g", "snippet": "3,35 € le pot de 400 g", "summary": "", "url": "https://www.carrefour.fr/b"},
-        ]}
-    r = webprice.lookup(prod, use_cache=False, http=http)
-    assert r and r["provider"] == "deepseek" and r["pack_cents"] in (320, 335) and r["approximate"] and len(calls) >= 1
-    single = {"results": [{"title": "Nutella 400 g", "snippet": "Nutella Ferrero 400 g à 3,20 €", "summary": "", "url": "https://www.auchan.fr/a"}]}
-    assert webprice.lookup(prod, use_cache=False, http=lambda *a: single)["pack_cents"] == 320     # a supermarket's own page is enough
-    unrelated = {"results": [{"title": "Nutella 400 g", "snippet": "Nutella Ferrero 400 g à 3,20 €", "summary": "", "url": "https://blog-quelconque.fr/a"}]}
-    assert webprice.lookup(prod, use_cache=False, http=lambda *a: unrelated) is None               # a random single page is not
-
-
-def test_deepseek_ai_is_the_last_resort_when_the_search_has_no_price(monkeypatch, tmp_path):
-    from app import webprice
-    for k in ("PARALLEL_API_KEY", "LANGSEARCH_API_KEY", "BRAVE_API_KEY", "SERPER_API_KEY", "GEMINI_API_KEY", "WEBPRICE_PROVIDERS"):
-        monkeypatch.delenv(k, raising=False)
-    monkeypatch.setenv("DEEPSEEK_API_KEY", "d"); monkeypatch.setenv("WEBPRICE_PROVIDERS", "deepseek")
-    monkeypatch.setattr(webprice, "CACHE_PATH", str(tmp_path / "wp_ds_ai.db"))
-    monkeypatch.setattr(webprice, "_page_prices", lambda *a, **k: [])
-    webprice._down.clear(); webprice._gemini.update(down_until=0.0, error=None)
-    prod = {"barcode": "3350033109384", "name": "Poivrons grillés", "brand": "Monoprix", "quantity": {"amount": 280.0, "unit": "g"}}
-
-    def http(method, url, headers, body):
-        return {"results": [{"title": "Poivrons grillés 280 g", "snippet": "Poivrons grillés Monoprix 280 g", "summary": "", "url": "https://example.com/p/poivrons"}]}
-
-    def tr(url, body):
-        assert url == "https://api.deepseek.com/responses" and body["model"] == "deepseek-v4-pro" and body["tools"] == [{"type": "web_search"}]
-        return {"output": [
-            {"type": "message", "content": [{"type": "output_text", "text": '{"price_eur": 3.99, "pack_size": "280 g", "store": "Carrefour", "found": true}'}]},
-            {"type": "web_search_call", "action": {"type": "open_page", "url": "https://www.carrefour.fr/p/poivrons-grilles#ws_call_id=1"}},
-        ]}
-    r = webprice.lookup(prod, transport=tr, use_cache=False, http=http)
-    assert r and r["provider"] == "deepseek_ai" and r["pack_cents"] == 399 and r["approximate"]
-    assert r["source_urls"] == ["https://www.carrefour.fr/p/poivrons-grilles"]          # the page the model opened, without its search marker
-
-    def no_citation(url, body):
-        return {"output": [{"type": "message", "content": [{"type": "output_text", "text": '{"price_eur": 3.99, "pack_size": "280 g", "store": "Carrefour", "found": true}'}]}]}
-    assert webprice.lookup(prod, transport=no_citation, use_cache=False, http=http) is None   # no opened page: not a sourced price
-
-
 def test_gemini_is_asked_first_then_the_others(monkeypatch, tmp_path):
     from app import webprice
     for k in ("PARALLEL_API_KEY", "LANGSEARCH_API_KEY", "BRAVE_API_KEY"):
@@ -758,23 +702,6 @@ def test_a_price_from_another_flavour_or_a_listing_page_is_never_used():
     assert webprice._price_from(prod, [wrong_flavour, listing]) is None
     right = ("https://www.auchan.fr/dukan-barres-au-chocolat-et-orange/p-1", "Dukan Barres au chocolat et orange 150 g 5,65 €")
     assert webprice._price_from(prod, [right])["pack_cents"] == 565          # a supermarket's own page for exactly this variant
-
-
-def test_default_providers_are_deepseek_then_parallel_then_gemini(monkeypatch):
-    """Parallel's search runs right after DeepSeek (Gemini's quota and Serper's credits run out); Serper and the other search APIs stay out
-    unless the first ones are paused. WEBPRICE_PROVIDERS is the explicit override, for tests or a deliberate re-enable."""
-    from app import webprice
-    monkeypatch.delenv("WEBPRICE_PROVIDERS", raising=False); monkeypatch.delenv("DEEPSEEK_API_KEY", raising=False)
-    webprice._down.clear(); monkeypatch.setattr(webprice, "_gemini", {"down_until": 0.0, "error": None})
-    monkeypatch.setenv("PARALLEL_API_KEY", "p"); monkeypatch.setenv("SERPER_API_KEY", "s"); monkeypatch.delenv("GEMINI_API_KEY", raising=False)
-    assert webprice.providers() == ["parallel"]
-    monkeypatch.setenv("GEMINI_API_KEY", "g")
-    assert webprice.providers() == ["parallel", "gemini"]
-    monkeypatch.setenv("DEEPSEEK_API_KEY", "d")
-    assert webprice.providers() == ["deepseek", "parallel", "gemini"]
-    monkeypatch.setenv("WEBPRICE_PROVIDERS", "serper,parallel")
-    assert webprice.providers() == ["serper", "parallel"]                       # an explicit override still works, for tests or a deliberate re-enable
-
 
 
 def test_an_interactive_lookup_stops_at_its_deadline_and_does_not_cache_the_timeout_as_a_miss(monkeypatch, tmp_path):
@@ -1224,3 +1151,12 @@ def test_name_only_recall():
     for a, b in [("Spaghetti", "Tortellini"), ("Coca-Cola", "Pepsi"), ("Sel fin", "Gros sel"), ("Saucisson sec", "Chorizo"),
                  ("Croissants", "Pains au chocolat"), ("Sauce tomate", "Purée de tomates")]:
         assert sub(P(a, []), P(b, [])) is not None and sub(P(b, []), P(a, [])) is not None, (a, b)
+
+
+def test_default_providers_are_parallel_then_gemini(monkeypatch):
+    from app import webprice
+    for k in ("LANGSEARCH_API_KEY", "BRAVE_API_KEY", "SERPER_API_KEY", "WEBPRICE_PROVIDERS", "DEEPSEEK_API_KEY"):
+        monkeypatch.delenv(k, raising=False)
+    monkeypatch.setenv("PARALLEL_API_KEY", "p"); monkeypatch.setenv("GEMINI_API_KEY", "g")
+    webprice._down.clear(); webprice._gemini.update(down_until=0.0, error=None)
+    assert webprice.providers() == ["parallel", "gemini"]

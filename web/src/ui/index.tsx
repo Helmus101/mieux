@@ -4,6 +4,7 @@
  * The API of each primitive is intentionally React-Native-shaped (onPress, children, no DOM events).
  */
 import { ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useSpringDrag } from '../spring';
 import { nutriScoreColors, novaColors } from '@shared/theme';
 import { t } from '@shared/i18n';
@@ -104,7 +105,9 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
   const [mounted, setMounted] = useState(open);
   useEffect(() => { if (open) setMounted(true); }, [open]);
   if (!mounted) return null;
-  return <SheetBody open={open} onClose={onClose} title={title} onGone={() => setMounted(false)}>{children}</SheetBody>;
+  const body = <SheetBody open={open} onClose={onClose} title={title} onGone={() => setMounted(false)}>{children}</SheetBody>;
+  // Mounted on <body>: inside a card with a transform or animation, position:fixed would be relative to that card (not the screen) and the card's hover tooltip would show over the sheet.
+  return typeof document === 'undefined' ? body : createPortal(body, document.body);
 }
 
 function SheetBody({ open, onClose, onGone, title, children }: { open: boolean; onClose: () => void; onGone: () => void; title?: string; children: ReactNode }) {

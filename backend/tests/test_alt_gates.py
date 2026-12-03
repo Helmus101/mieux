@@ -61,3 +61,9 @@ def test_top_ten_is_a_useful_choice():
     assert "11" in codes                                 # best quality
     assert len({c for x in head for c in x["product"]["chains"]}) >= 3
     assert len(engine.diversify_top(rows)) == len(rows)  # nothing dropped
+
+
+def test_already_great_still_lists_real_savings_only():
+    rows = [{"price_per_100_cents": p} for p in (19.4, 21.8, 22.0, 30.0, None)]
+    assert [r["price_per_100_cents"] for r in alt_gates.cheaper_only(rows, 24.3)] == [19.4, 21.8]   # 10 % below 24.3 is 21.87
+    assert alt_gates.cheaper_only(rows, None) == []

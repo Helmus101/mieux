@@ -2,7 +2,12 @@
 1. Which chains list this product?  -> chain_product_listings (evidence-based: community sighting by EAN, the chain's own brand, user confirmation;
    retailer catalogue adapters plug in through CATALOGUES when a chain gives permitted access).
 2. Where is the nearest branch of each?  -> stores (OpenStreetMap, cached in our own table, so a repeat search is instant)."""
+import bisect
+import csv
+import gzip
 import math
+import os
+import re
 import time
 from datetime import datetime
 from typing import Any, Dict, List, Optional
@@ -118,15 +123,72 @@ def confirm(s: Session, product_id: str, chain_id: str, url: Optional[str] = Non
 
 
 # ---------------------------------------------------------------- 2. geographic discovery (stores table = cache of OpenStreetMap)
+# Order-pickup and drive points are listed under the chain's name in OpenStreetMap ("Auchan Piéton Paris St-Charles", "Carrefour Drive"):
+# nobody can walk in and shop there, so they are never offered as a place to buy.
+_NOT_A_SHOP = re.compile(r"pi[eé]ton|\bdrive\b|retrait|point relais|click\s*(?:&|and|et)?\s*collect|\bcollect\b|livraison|entrepôt|entrepot", re.I)
+
+
+# ---- France: the open branch list built from Overture Maps (scripts/build_stores_overture.py): real street addresses, closed shops removed
+_OV_PATH = os.environ.get("STORES_FR") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "stores_fr.csv.gz")
+_OV: Optional[Dict[str, List[tuple]]] = None
+
+
+_SUFFIX = re.compile(r"^(city|express|market|contact|bio|super|hyper|drive)\s+paris\b", re.I)
+
+
+def _tidy_name(chain_id: str, name: str) -> str:
+    """Overture names are often an internal label ('City Paris Entrepreneurs 54', 'MONOP PONDICHERY'): show 'Carrefour City', 'Monoprix', or the name in plain case."""
+    m = _SUFFIX.match(name or "")
+    if m:
+        return f"{NAME_OF.get(chain_id, chain_id)} {m.group(1).title()}"
+    return name.title() if name and name.isupper() else name
+
+
+def _overture() -> Dict[str, List[tuple]]:
+    """chain id -> [(lat, lon, name, address)] sorted by latitude; empty when the file is missing (the OpenStreetMap lookup then applies)."""
+    global _OV
+    if _OV is None:
+        _OV = {}
+        try:
+            with gzip.open(_OV_PATH, "rt", encoding="utf-8", newline="") as f:
+                for r in csv.DictReader(f):
+                    _OV.setdefault(r["chain_id"], []).append((float(r["lat"]), float(r["lon"]), _tidy_name(r["chain_id"], r["name"]), r["address"]))
+            for v in _OV.values():
+                v.sort()
+        except (OSError, ValueError, KeyError):
+            _OV = {}
+    return _OV
+
+
+def _overture_near(chain_id: str, lat: float, lon: float, radius_km: float) -> List[Dict[str, Any]]:
+    rows = _overture().get(chain_id) or []
+    dlat = radius_km / 111.0
+    out = []
+    for la, lo, name, addr in rows[bisect.bisect_left(rows, (lat - dlat,)):bisect.bisect_right(rows, (lat + dlat, 1e9))]:
+        d = haversine_m(lat, lon, la, lo)
+        if d <= radius_km * 1000:
+            out.append({"name": name, "address": addr, "lat": la, "lon": lo, "distance_m": round(d), "store_id": None})
+    out.sort(key=lambda x: x["distance_m"])
+    return [x for i, x in enumerate(out) if not any(haversine_m(x["lat"], x["lon"], y["lat"], y["lon"]) < 60 for y in out[:i])]   # the same shop listed twice (two sources)
+
+
+def _own_address(a: Optional[str]) -> Optional[str]:
+    """Addresses come from OpenStreetMap's own tags ('12 Rue X, Paris'). A short-lived experiment filled gaps by reverse-geocoding the pin
+    ('75 Rue X 75015 Paris', no comma): that gave a wrong house number (the pin is approximate), so those are never shown."""
+    return None if a and "," not in a and re.search(r"\b\d{5}\b", a) else a
+
+
 def _near(s: Session, chain_id: str, lat: float, lon: float, radius_km: float) -> List[Dict[str, Any]]:
     dlat = radius_km / 111.0
     dlon = radius_km / (111.0 * max(0.2, math.cos(math.radians(lat))))
     q = s.query(db.Store).filter(db.Store.chain_id == chain_id, db.Store.active.is_(True), db.Store.latitude.between(lat - dlat, lat + dlat), db.Store.longitude.between(lon - dlon, lon + dlon))
     out = []
     for r in q.all():
+        if r.store_name and _NOT_A_SHOP.search(r.store_name):
+            continue
         d = haversine_m(lat, lon, r.latitude, r.longitude)
         if d <= radius_km * 1000:
-            out.append({"name": r.store_name or NAME_OF.get(chain_id), "address": r.address, "lat": r.latitude, "lon": r.longitude, "distance_m": round(d), "store_id": r.id})
+            out.append({"name": r.store_name or NAME_OF.get(chain_id), "address": _own_address(r.address), "lat": r.latitude, "lon": r.longitude, "distance_m": round(d), "store_id": r.id})
     return sorted(out, key=lambda x: x["distance_m"])
 
 
@@ -149,6 +211,8 @@ def _fetch_and_store(s: Session, chain_id: str, lat: float, lon: float, radius_k
             if s.query(db.Store.id).filter_by(source_id=sid).first():
                 found = True
                 continue
+            if _NOT_A_SHOP.search(el.get("name") or el.get("display_name", "").split(",")[0]):
+                continue
             a = el.get("address") or {}
             addr = ", ".join(x for x in [" ".join(y for y in [a.get("house_number"), a.get("road")] if y), a.get("city") or a.get("town") or a.get("village")] if x)
             s.add(db.Store(chain_id=chain_id, store_name=el.get("name") or cname, address=addr or None, latitude=float(el["lat"]), longitude=float(el["lon"]), source="openstreetmap", source_id=sid))
@@ -167,6 +231,13 @@ WIDEN = (80.0, 250.0)  # when nothing is found nearby, look further (a chain lis
 def nearest(s: Session, chain_id: str, lat: float, lon: float, radius_km: float, k: int = 2, refresh: bool = True, widen: bool = True) -> List[Dict[str, Any]]:
     """Closest branches of the chain. Order: stored branches near you; if none, ask OpenStreetMap near you (unless that was empty within the hour);
     only then widen (80 km, 250 km), fetching those wider areas too. A far branch already stored never hides a nearer one that was never looked up."""
+    if market.current() == "FR" and chain_id in _overture():
+        near = _overture_near(chain_id, lat, lon, radius_km)
+        for far in WIDEN if (not near and widen) else ():
+            near = _overture_near(chain_id, lat, lon, far) if far > radius_km else near
+            if near:
+                break
+        return near[:k]
     near = _near(s, chain_id, lat, lon, radius_km)
     key = (chain_id, round(lat, 2), round(lon, 2), radius_km)
     fresh_empty = time.time() - _EMPTY.get(key, 0) <= 3600

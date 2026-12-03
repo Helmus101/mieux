@@ -23,7 +23,7 @@ export default function ScanPeek({ code, onExpandedChange, onClose }: { code: st
   useEffect(() => () => onExpandedChange?.(false), []);   // closing the card or scanning another product unlocks the scanner
   // The card waits for the price lookup (started the moment the product is known) before it can be opened:
   // "Recherche du prix…" shows while it runs, then the page opens with the price already cached.
-  const [priceDone, setPriceDone] = useState(false);
+  const [priceDone, setPriceDone] = useState(false), [webV, setWebV] = useState<number | null>(null);   // value score from the web price, when the stored data had no price
   const PRICE_WAIT_MS = 12000;   // same ceiling as the product page: after this the card opens anyway
   const addScan = useHistory((s) => s.addScan);
   // Dragged down it follows the finger, and a flick throws it off screen (momentum-projected); a short pull springs back.
@@ -33,11 +33,11 @@ export default function ScanPeek({ code, onExpandedChange, onClose }: { code: st
     onSettle: (pt) => { if (pt > 0) onClose(); },
   });
   useEffect(() => {
-    let live = true; setD(null); setFailed(false); set(0); setPriceDone(false);
+    let live = true; setD(null); setFailed(false); set(0); setPriceDone(false); setWebV(null);
     // Both requests start together: the price endpoint loads the product itself, so there is nothing to wait for.
     // PRICE_WAIT_MS bounds the whole wait from the scan, not from the product fetch.
     const giveUp = setTimeout(() => { if (live) setPriceDone(true); }, PRICE_WAIT_MS);
-    api.getWebPriceQuick(code).then(() => undefined).catch(() => undefined).finally(() => { if (live) { clearTimeout(giveUp); setPriceDone(true); } });
+    api.getWebPriceQuick(code).then((w: any) => { if (live && w?.value_score != null) setWebV(w.value_score); }).catch(() => undefined).finally(() => { if (live) { clearTimeout(giveUp); setPriceDone(true); } });
     api.getProduct(code).then((x: any) => {
       if (!live) return; setD(x); writeCache(prodKey(code, false, getStrict()), x); addScan(x.product); api.addScan(code).catch(() => undefined); countScan(code);
     })
@@ -48,7 +48,7 @@ export default function ScanPeek({ code, onExpandedChange, onClose }: { code: st
   const conflict = (d?.fit ?? []).some((x: any) => (x.priority.startsWith('allergen:') || x.priority.startsWith('diet:')) && x.status === 'conflict');
   const tone = conflict ? 'b' : sc?.tone;
   const color = tone === 'b' ? 'var(--bad)' : tone === 'w' ? 'var(--warn)' : 'var(--accent)';
-  const pq: number | null = d?.price_context?.value?.value_score ?? null;
+  const pq: number | null = d?.price_context?.value?.value_score ?? webV;
   const verdict = conflict ? t('scan.peekConflict') : sc ? t('score.' + sc.band) : t('score.na');
   return (
     <>
@@ -62,7 +62,7 @@ export default function ScanPeek({ code, onExpandedChange, onClose }: { code: st
         </div>
         <div className="peek-scores">
           <div><span className="peek-cap">{t('score.quality')}</span><div className="peek-n" style={{ color }}>{sc ? sc.total : '–'}<i>/100</i></div><small>{verdict}</small></div>
-          <div><span className="peek-cap">{t('score.value')}</span><div className="peek-n" style={{ color: pq == null ? 'var(--mut)' : pq >= 65 ? 'var(--accent)' : pq >= 40 ? 'var(--warn)' : 'var(--bad)' }}>{pq ?? '–'}<i>/100</i></div><small>{t('score.pq')}</small></div>
+          <div aria-live="polite" aria-busy={!priceDone}><span className="peek-cap">{t('score.value')}</span><div className="peek-n" style={{ color: pq == null ? 'var(--mut)' : pq >= 65 ? 'var(--accent)' : pq >= 40 ? 'var(--warn)' : 'var(--bad)' }}>{pq != null ? <>{pq}<i>/100</i></> : priceDone ? '–' : <span className="mini-ring" aria-hidden />}</div><small>{pq == null && priceDone && d ? t('score.pqNone') : pq == null ? t('alt.pricing') : t('score.pq')}</small></div>
         </div>
         <span className="peek-grip" aria-hidden />
       </>}

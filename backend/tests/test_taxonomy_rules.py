@@ -105,3 +105,54 @@ def test_throat_lozenge_brands_decide_when_the_name_is_vague_and_vitamin_brands_
     assert name("Pastilles gorge miel", "Ricola") == "Pastilles pour la gorge au miel"      # a name that already says more keeps it
     assert name("Bonbons aux plantes") == "Bonbons durs"                                    # no brand: an ordinary candy
     assert name("Juvamine Phyto - Radis Noir", "Juvamine") != "Pastilles pour la gorge"     # a supplement brand is not a lozenge
+
+
+def test_salmon_dishes_are_not_smoked_or_fresh_salmon():
+    # A rule veto also holds for the plain-word alias fallback (taxorules.vetoed), so these never sit next to a pack of smoked salmon.
+    from app import taxo1000
+    for name in ("2 Millefeuilles De Saumon Fumé", "Délice de saumon fumé - 120g", "Verrines nordique saumon fumé tzatziki",
+                 "Bouchées de saumon fumé", "Terrine de saumon fumé"):
+        t = taxo1000.classify(name, None, None, None).get("type")
+        assert t not in ('P0208', 'P0233', 'P0983', 'P0984', 'P1084', 'P1812'), (name, t)   # the smoked and fresh salmon types
+
+
+def test_offal_tags_never_take_a_named_boudin():
+    """OFF files boudins under en:offals / en:tripe-dishes; the name decides, even after a count ("2 Boudins", "Mini-Boudins")."""
+    from app import taxo1000
+    tags = ["en:meats", "en:offals", "en:tripe-dishes", "fr:boudins", "en:black-pudding"]
+    for name, want in [("2 Boudins blancs", "P0201"), ("Mini-Boudins Blancs aux Morilles", "P0201"),
+                       ("2 Boudins noirs aux oignons", "P0200"), ("Tripes à la mode de Caen", "P1255")]:
+        assert taxo1000.classify(name, None, None, tags)["type"] == want, name
+
+
+def test_scanned_product_is_gated_on_its_stored_placement():
+    from app import alt_gates
+    class Off:
+        def taxo_places(self, codes):
+            P = {"o": ("P1065", "C_X"), "a": ("P1065", "C_X"), "b": ("P1309", "C_Y")}
+            return {c: {"type": P[c][0], "category": P[c][1], "level": 3, "source": "tag"} for c in codes if c in P}
+    orig = {"barcode": "o", "name": "le blanc nature 900g", "categories": ["Desserts lactés"]}
+    pool = alt_gates.mieux_gate(Off(), orig, [{"barcode": "a", "name": "Fromage blanc"}, {"barcode": "b", "name": "Yab vanille"}])
+    assert [c["barcode"] for c in pool] == ["a"]
+
+
+def test_tags_that_confirm_the_name_keep_the_named_type():
+    """An earlier, broader tag rule never overrides a name the tags themselves confirm (sweep of name-vs-tag disagreements)."""
+    from app import taxo1000
+    cases = [("Clear Honey", ["en:sweet-spreads", "en:sweeteners", "en:honeys"], "Miel non précisé"),
+             ("Sabra Houmous Extra", ["en:dips", "en:hummus"], "Houmous"),
+             ("President emmental coeur de meule 250g", ["en:cheeses", "en:hard-cheeses", "en:emmentaler"], "Emmental"),
+             ("Grated Parmesan Cheese", ["en:cheeses", "en:italian-cheeses", "en:parmigiano-reggiano"], "Parmesan"),
+             ("La Faisselle 6 pots", ["en:cheeses", "en:desserts", "en:dairy-desserts", "en:faiselles"], "Faisselle"),
+             ("Flash Wondermint Gum", ["en:confectioneries", "en:chewing-gum"], "Chewing-gum sans sucre"),
+             ("Crème de coco légère", ["en:dairy-substitutes", "en:coconut-milks-and-creams"], "Crème de coco")]
+    for name, tags, want in cases:
+        assert taxo1000.classify(name, None, None, tags)["primary"]["name"] == want, name
+
+
+def test_canned_pulses_named_like_dried_ones_follow_their_tags():
+    """"Haricots rouges" (Belle France, tagged canned red kidney beans) is the canned type, not the dried one."""
+    from app import taxo1000
+    tags = ["en:canned-legumes", "en:red-beans", "en:canned-common-beans", "en:canned-red-kidney-beans"]
+    assert taxo1000.classify("Haricots rouges", None, "Belle France", tags)["primary"]["name"] == "Haricots rouges cuits en conserve"
+    assert taxo1000.classify("Lentilles blondes", None, None, ["en:lentils", "en:dried-lentils"])["primary"]["name"] == "Lentilles blondes sèches"

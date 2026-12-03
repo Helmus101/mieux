@@ -99,6 +99,8 @@ def classify(name: Optional[str], generic_name: Optional[str] = None, brand: Opt
         return {"type": hit["type"], "types": types[:_MAX_TYPES], "groups": groups, "category": hit["category"],
                 "department": hit["department"], "level": hit["level"], "source": hit["source"], "primary": t}
     out = _classify_alias(name, generic_name)
+    if out.get("type") and taxorules.vetoed(out["type"], name, generic_name):
+        return {"type": None, "types": [], "groups": [], "category": None, "department": None, "level": 0, "source": None, "primary": None}
     out.setdefault("level", 3 if out.get("type") else 0)
     out.setdefault("source", "alias" if out.get("type") else None)
     return out

@@ -8,7 +8,7 @@ same rows independently, disagreements are settled in a third pass. Then run scr
 Keep labelled rows OUT of the data used to tune taxonomy.py (tune on one half, report on the other)."""
 import argparse, json, os, random, sqlite3, sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-for k in ("DEEPSEEK_API_KEY", "GEMINI_API_KEY", "SERPER_API_KEY", "LANGSEARCH_API_KEY", "PARALLEL_API_KEY", "BRAVE_API_KEY", "SUPABASE_URL"):
+for k in ("GEMINI_API_KEY", "SERPER_API_KEY", "LANGSEARCH_API_KEY", "PARALLEL_API_KEY", "BRAVE_API_KEY", "SUPABASE_URL"):
     os.environ[k] = ""
 os.environ.setdefault("DATABASE_URL", "sqlite:///./sheet.db")
 os.environ.setdefault("JWT_SECRET_KEY", "x" * 40)

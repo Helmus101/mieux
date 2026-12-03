@@ -1,10 +1,13 @@
 # AGENTS.md
 
-## Rules every skill and agent must follow
+Rules and working knowledge for anyone, human or AI, changing Mieux. Map of the code: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+How to run, test and deploy: [README.md](README.md), [docs/DEPLOY.md](docs/DEPLOY.md).
 
-These apply to every task and every skill (design, backend, data, deploy). They override a skill's own instructions where they conflict.
+## Rules for every change
 
-1. Never modify working functionality without understanding its dependencies (callers, tests, stored data, the web and Expo clients that share `shared/`).
+These override any skill's own instructions where they conflict.
+
+1. Never modify working functionality without understanding its dependencies (callers, tests, stored data, the web client that uses `shared/`).
 2. Never introduce a dependency without justifying it (what it replaces, its size and licence, why the platform or an existing package is not enough).
 3. Never fabricate product, price or nutritional information. Missing stays null or "unknown"; examples shown to users must be real, dated data.
 4. Never deploy without passing the relevant tests (backend pytest, web tsc + vitest + build, `npm run test:a11y` for UI changes).
@@ -15,143 +18,81 @@ These apply to every task and every skill (design, backend, data, deploy). They 
 9. Always consider performance, security and maintainability when implementing features.
 10. Always document important architectural decisions (in this file, `DESIGN.md` or `docs/`), with the reason, not only the result.
 
-This file contains learned information about the Mieux project for AI agents.
+## Product principles (enforced in code and tests)
 
-## Project Overview
+No hidden composite score · missing nutrients stay null, never zero · allergens are hard exclusions · unknown means
+unverified, not safe · alternatives are the same kind of product by default · per-100 g comparisons only · no price claim
+without a source · purchases are not consumption. A product with no price anywhere may show a labelled range of real
+prices of its Mieux type (`typical_price.py`, middle half of at least 8 priced products); it is never a price for the product and
+never ranks alternatives. It gets no Value score: the median is the typical price by construction, so a score
+from it would only echo the quality score.
 
-Mieux is a personalized grocery decision-support product with:
-- Backend: FastAPI + SQLAlchemy (PostgreSQL/SQLite)
-- Web: React + Vite + TypeScript
-- Shared: TypeScript package for common code
+## Users and markets
 
-## Commands
+No logins. The web app generates a session id and sends it as `X-Session-Id`; that id is the user. It also sends
+`X-Country: FR|US` (profile setting, default FR), and each market has its own data: chains (`retail.py`, `chains.py`,
+`retail.in_market()`), currency (`market.currency()`, `market.localize_money`) and Open Prices copy. `soldInFrance` on a
+product means "sold in the request's market" (name kept for cached rows). Code that fans out to a `ThreadPoolExecutor`
+must use `_ctx_map` so worker threads keep the request's market. Category price estimates exist for France only.
 
-### Backend
-```bash
-cd backend
-python -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-DATABASE_URL=sqlite:///./foodiq.db alembic upgrade head
-python -m pytest
-uvicorn app.main:app --reload
-```
+The US is out of scope for now: its Open Food Facts copy is not on the server (US requests use the live OFF API). To
+relaunch it, build `off_local_us.db` / `off_quick_us.db` / `op_local_us.db` with the commands below plus
+`OFF_COUNTRY=united-states` / `OP_COUNTRY=US` and the matching `OFF_LOCAL`, `OFF_QUICK`, `OP_LOCAL` paths.
 
-### Web App
-```bash
-cd web
-npm install
-npm run dev
-```
+## Data
 
-## Testing
-
-Run backend tests:
-```bash
-cd backend
-DATABASE_URL=sqlite:///./foodiq.db python -m pytest
-```
-
-All 9 tests should pass.
-
-## Open Food Facts local copy and alternative search
-
-The API reads products from `backend/off_local.db` (built by `scripts/import_off_dump.py`). Alternatives are chosen over
-whole categories through the compact side index `backend/off_quick.db`; rebuild it after importing a new dump:
+All in `backend/`, none in git. Without them the API still works, slowly, on the live OFF API.
 
 ```bash
 cd backend
-. .venv/bin/activate
-python scripts/build_quick_index.py     # ~20 s for 1.1 M products
-python scripts/build_type_index.py      # indexes every product by Mieux type (off_type); run after the OFF import
+.venv/bin/python -m scripts.import_off_dump ~/Downloads/en.openfoodfacts.org.products.csv   # off_local.db (monthly)
+.venv/bin/python scripts/build_quick_index.py          # off_quick.db, ~20 s
+.venv/bin/python scripts/build_type_index.py           # off_type: products by Mieux type (--min-scans 1 for a quick pass)
+.venv/bin/python -m scripts.build_taxonomy_index       # off_taxo + off_tax placements, ~20 min
+.venv/bin/python -m scripts.import_prices_dump         # op_local.db (Open Prices)
+.venv/bin/python -m scripts.build_alt_index            # alt_index.db, ~6 min
 ```
 
-Without those files the API still works: it falls back to OFF category tags and name search. `build_type_index.py`
-matters most for the large share of OFF records that have no `categories_tags`; use `--min-scans 1` for a faster partial pass.
+Rebuild `build_taxonomy_index` and then `build_alt_index` after any change to the taxonomy rules. Shipping them to the
+server: [docs/DEPLOY.md](docs/DEPLOY.md#data-on-the-server).
 
-## Database Migrations
+Backend environment: `DATABASE_URL`, `ALLOWED_ORIGINS` (CORS), `OFF_USER_AGENT`, `USAGE_SALT`. Migrations:
+`alembic revision -m "..."` then `alembic upgrade head`.
 
-To create a new migration:
-```bash
-cd backend
-alembic revision -m "description"
-alembic upgrade head
-```
+## Taxonomy and classifier (departments > categories > types)
 
-## Core Principles
-
-1. No hidden composite score
-2. Missing nutrient values remain null (never treated as zero)
-3. Allergens are hard exclusions
-4. Unknown means unverified (not safe)
-5. Alternatives must be same-category by default
-6. Per-100g comparisons only
-7. No unverified price claims
-8. Purchases ≠ consumption
-9. Deterministic receipt parsing (no LLM for arithmetic)
-10. User must confirm receipt product matches
-
-## Retailer-Specific Receipt Parsing
-
-Supports 9 major French retailers:
-- Carrefour, Monoprix, Leclerc, Auchan, Lidl
-- Aldi, Intermarché, Franprix, Casino
-
-Each has custom date patterns, total keywords, and skip keywords in `backend/app/receipts.py`.
-
-## Authentication
-
-There is none: the app is web-only and anonymous. Every request sends `X-Session-Id`
-(auto-generated by the web client, persisted in storage) and that session id is the user.
-
-## Environment Variables
-
-Required for backend:
-- `DATABASE_URL` - PostgreSQL or SQLite connection string
-- `ALLOWED_ORIGINS` - Comma-separated list of allowed CORS origins
-- `OFF_USER_AGENT` - User agent for Open Food Facts
-
-## Deployment
-
-Backend can be deployed via:
-- Railway (use `railway.json` or `nixpacks.toml`)
-- Docker (use `Dockerfile`)
-- Any Python hosting service
-
-Web app deploys to Vercel/Netlify via `npm run build`.
-
-
-## Markets (France and United States)
-
-The app sends `X-Country: FR|US` on every call (profile setting, default FR). `app.state.off` forwards to that market's own Open Food Facts copy:
-`off_local.db` + `off_quick.db` (France) and `off_local_us.db` + `off_quick_us.db` (United States). Build the US copy like the French one, with a country:
-
-```bash
-cd backend
-OFF_COUNTRY=united-states OFF_LOCAL=$PWD/off_local_us.db .venv/bin/python3.9 -m scripts.import_off_dump ~/Downloads/en.openfoodfacts.org.products.csv
-OFF_LOCAL=$PWD/off_local_us.db OFF_QUICK=$PWD/off_quick_us.db .venv/bin/python3.9 scripts/build_quick_index.py
-```
-
-`soldInFrance` on a product means "sold in the request's market" (name kept for cached rows). Chains live in `retail.py` / `chains.py`; `retail.in_market()` keeps each market's chain list separate. Community prices (Open Prices) are per market too: `op_local.db` (France, EUR) and `op_local_us.db` (US shops, USD), built with
-`OP_COUNTRY=US OP_LOCAL=$PWD/op_local_us.db .venv/bin/python3.9 -m scripts.import_prices_dump data/prices.jsonl.gz data/locations.jsonl.gz`.
-Prices are held in the market's currency (`market.currency()`), sentences are localised with `market.localize_money`, and category price estimates exist for France only.
-Code that fans out to a `ThreadPoolExecutor` must use `_ctx_map` so worker threads keep the request's market.
-
-
-## Mieux taxonomy and classifier (departments > categories > product types)
-
-`backend/app/mieux_taxonomy.json` is generated: `app/data/taxonomy_base.json` + `app/data/taxonomy_ext.txt`, compiled by
-`python -m scripts.build_taxonomy` (also writes `docs/TAXONOMY.md`). Edit the ext file to add departments (`D|`), categories (`C|`)
-or types (`T|`), never the JSON.
+`backend/app/mieux_taxonomy.json` is generated from `app/data/taxonomy_base.json` + `app/data/taxonomy_ext.txt` by
+`python -m scripts.build_taxonomy` (also writes `docs/TAXONOMY.md`). Add departments (`D|`), categories (`C|`) or types
+(`T|`) in the ext file, never in the JSON.
 
 `taxo1000.classify(name, generic_name, brand, categories)` places a product with `app/taxorules.py` + `app/data/taxo_rules.txt`
-(`TARGET<TAB>NAME_REGEX<TAB>TAG_REGEX[<TAB>NAME_VETO]`, text lowercase/accent-free; `pâté` is normalised to `patee` so it never mixes
-with `pâte`). Rules are ordered specific -> general; `python -m scripts.order_taxo_rules` keeps "non précisé" and broad `C:`/`D:` rules last.
-Matching: the earliest-named rule wins, tags decide when the name only mentions an ingredient, catch-all tags never beat a specific name,
-and ingredient/dish/chocolate/alcohol/sauce guards stop a flavour word from claiming the product. The result is the deepest justified
-level: 3 = type, 2 = category, 1 = department, 0 = unclassified (never forced).
+(`TARGET<TAB>NAME_REGEX<TAB>TAG_REGEX[<TAB>NAME_VETO]`, text lowercase and accent-free; `pâté` becomes `patee` so it never
+mixes with `pâte`). Rules run specific to general; `python -m scripts.order_taxo_rules` keeps catch-alls ("non précisé",
+broad `C:`/`D:`) last. The result is the deepest justified level: 3 type, 2 category, 1 department, 0 unclassified (never forced).
 
-Tools: `scripts.eval_taxonomy` (coverage, name-vs-tag agreement), `scripts.review_taxonomy D_16` (examples per type in a department),
-`scripts.audit_types` (suspicious placements per type), `scripts.make_taxonomy_sheet` / `scripts.score_taxonomy_sheet` (hand-labelled accuracy),
-`scripts.build_taxonomy_index` (parallel, ~20 min for 1.1 M products; writes `off_taxo` + `off_tax`). Tests: `tests/test_taxonomy_rules.py`
-(rules resolve + `tests/data/taxonomy_golden.json`). Add a golden case for every misplacement you fix.
+How name and tags decide (each from a real misplacement):
+- The earliest rule named in the product name wins; a leading count or "mini" ("2 Boudins") still counts as the start.
+- Tags decide when the name only mentions an ingredient; catch-all tags never beat a specific name.
+- When the product's own tags confirm the name's type, an earlier, broader tag rule cannot override it (Sabra Houmous
+  tagged `hummus` is not guacamole via `dips`). Not for catch-all, fresh or dry types: there the tags tell the processed
+  form apart (smoked, breaded, canned).
+- For pulses, a name that matches a dried type follows tags that say canned or cooked ("Haricots rouges" tagged canned).
+- A rule's veto word that is part of the type's own name does not veto it.
+- Ingredient, dish, chocolate, alcohol and sauce guards stop a flavour word from claiming the product.
+
+Tools: `scripts.eval_taxonomy` (coverage, name-vs-tag agreement), `scripts.review_taxonomy D_16` (examples per type),
+`scripts.audit_types` (suspicious placements), `scripts.make_taxonomy_sheet` / `scripts.score_taxonomy_sheet`
+(hand-labelled accuracy). Tests: `tests/test_taxonomy_rules.py` and `tests/data/taxonomy_golden.json`. Add a golden case
+for every misplacement you fix.
+
+## Alternatives
+
+Criteria C1–C6, decisions and audit numbers: [docs/ALTERNATIVES_PLAN.md](docs/ALTERNATIVES_PLAN.md). The scanned
+product is gated on its stored placement (`off_taxo`), the same input as every candidate's. A thin type is never widened
+to its whole category: only declared close siblings (`app/data/sibling_types.txt`) fill in.
+
+## Receipts
+
+`backend/app/receipts.py` parses receipts deterministically (no LLM for arithmetic; the user confirms every product
+match) for Carrefour, Monoprix, Leclerc, Auchan, Lidl, Aldi, Intermarché, Franprix and Casino. The feature is not shown
+in the web app today.

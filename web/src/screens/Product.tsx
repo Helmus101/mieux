@@ -14,7 +14,7 @@ import { toast } from '../toast';
 import Where from '../Where';
 import DesktopQRBanner from '../DesktopQRBanner';
 import { countScan } from '../account';
-import { fetchAlternatives, hasAlternatives } from '../alternatives';
+import { cachedAlternatives, fetchAlternatives, hasAlternatives } from '../alternatives';
 import { PRODUCT_CACHE_MS, prodKey, readCache, writeCache } from '../swr';
 import { getStrict } from '@shared/config';
 
@@ -56,11 +56,13 @@ export default function Product({ barcode: barcodeProp, onBack }: { barcode?: st
   // Started the moment the barcode is known, in parallel with the product fetch itself (the server loads the product
   // for this search on its own, so there is nothing here to wait for): the same request the alternatives screen will
   // make, so that screen opens with the list ready and the server has already stored the prices it found.
+  const [hasAlts, setHasAlts] = useState(false);
   useEffect(() => {
     if (!barcode) return;
-    let gone = false; setNoAlts(false);
-    // No button when there is nothing to show: an empty answer is asked once more (a slow moment is not "none") before the button is hidden.
-    fetchAlternatives(barcode).then((x: any) => (hasAlternatives(x) ? x : fetchAlternatives(barcode))).then((x: any) => { if (!gone && !hasAlternatives(x)) setNoAlts(true); }).catch(() => undefined);
+    let gone = false; setHasAlts(hasAlternatives(cachedAlternatives(barcode)));
+    // The button appears only once there is something to show (at once from a cached answer), never while the search runs:
+    // tapping it then could open an empty screen. An empty answer is asked once more (a slow moment is not "none").
+    fetchAlternatives(barcode).then((x: any) => (hasAlternatives(x) ? x : fetchAlternatives(barcode))).then((x: any) => { if (!gone) setHasAlts(hasAlternatives(x)); }).catch(() => undefined);
     return () => { gone = true; };
   }, [barcode]);
   useEffect(() => { autoTries.current = 0; }, [barcode]);
@@ -71,7 +73,6 @@ export default function Product({ barcode: barcodeProp, onBack }: { barcode?: st
     document.title = `${pageName} · mieux.`;
     return () => { document.title = prev; };
   }, [pageName]);
-  const [noAlts, setNoAlts] = useState(false);
   const [webP, setWebP] = useState<any>(null), [webPriceLoading, setWebPriceLoading] = useState(false);       // hooks stay above every early return
   // The scores wait for the price: they appear together once it is found, once the search ends without one, or after PRICE_WAIT_MS at most.
   // Both markers hold the barcode they belong to, so opening another product starts waiting again in the same render (no flash of the scores).
@@ -120,6 +121,7 @@ export default function Product({ barcode: barcodeProp, onBack }: { barcode?: st
   const p = d.product, pc = d.price_context;
   const head = priceHeadline(pc);
   const pricePending = head.kind === 'none' && priceSettledFor !== barcode && priceGaveUpFor !== barcode;
+  const usualOnly = !pc?.value && webP?.value_score == null && !webPriceLoading && !pricePending && !!pc?.typical;   // no price and no score: the tile shows the usual-price range under a "Prix" caption
   const packOf = (perKgCents?: number | null, explicit?: number | null) => (explicit != null && explicit > 0 ? explicit : (perKgCents != null && perKgCents > 0 && p.quantity?.amount ? Math.round(perKgCents * p.quantity.amount / 1000) : null));
   const packTxt = (c: number | null) => (c != null && c > 0 ? <span className="mut"> · {t('score.packPrice', { p: formatCents(c) })}</span> : null);
   const webPerKg = webP?.per100_cents > 0 ? Math.round(webP.per100_cents * 10) : null;
@@ -156,12 +158,10 @@ export default function Product({ barcode: barcodeProp, onBack }: { barcode?: st
           </div>
         </div>
         {head.kind !== 'none' ? <p className="pprice"><b>{t(isLiquid(p) ? 'simple.perL' : 'simple.perKg', { p: formatCents(head.perKgCents!) })}</b>{packTxt(packOf(head.perKgCents))}{head.kind === 'estimate' && <> <Pill tone="w">{t('est.pill')}</Pill></>}</p> : webPerKg != null ? <p className="pprice"><b>{t(isLiquid(p) ? 'simple.perL' : 'simple.perKg', { p: formatCents(webPerKg) })}</b>{packTxt(packOf(webPerKg, webPack))}{webP.chains?.length > 0 && <span className="logos" style={{ marginLeft: 8 }}>{webP.chains.slice(0, 5).map((c: string) => <ChainLogo key={c} id={c} size={20} />)}</span>}</p> : <p className="pprice mut">{webPriceLoading ? <><span className="mini-ring" />{t('alt.pricing')}</> : <>{!p.score && t('simple.noPrice')}{webP?.chains?.length > 0 && <span className="logos" style={{ marginLeft: 8 }}>{webP.chains.slice(0, 5).map((c: string) => <ChainLogo key={c} id={c} size={20} />)}</span>}</>}</p>}
-        {p.score && pricePending ? (
-          <div className="twoscores" aria-busy="true" aria-label={t('alt.pricing')}><div><Skeleton h={64} w={90} /></div><div><Skeleton h={64} w={90} /></div></div>
-        ) : p.score ? (<>
+        {p.score ? (<>
           <div className="twoscores">
             <div><span className="scorecap">{t('score.quality')}</span><div className={'stile ' + (p.score.tone === 'b' ? 'b' : p.score.tone === 'w' ? 'w' : 'g')}><CountUp plain value={p.score.total} format={(x) => String(Math.round(x))} /><small>{t('score.outOf')}</small></div><b>{t('score.' + p.score.band)}</b><span className="mut sm scoredef">{t('score.defQuality')}</span></div>
-            <div title={t('score.pqHint')}><span className="scorecap">{t('score.value')} <PqExplain /></span>{pc?.value ? <><div className={'stile ' + (pc.value.value_score >= 65 ? 'g' : pc.value.value_score >= 40 ? 'w' : 'b')}><CountUp plain delay={140} value={pc.value.value_score} format={(x) => String(Math.round(x))} /><small>{t('score.outOf')}</small></div><b>{pc.value.value_score >= 65 ? t('score.pqGood') : pc.value.value_score >= 40 ? t('score.pqOk') : t('score.pqLow')}</b>{pc.value.approximate && (pc.value.basis_pack_cents != null ? <div className="mut sm">{t('score.pqApprox', { p: formatCents(pc.value.basis_pack_cents) })}</div> : pc.value.basis_per100_cents != null ? <div className="mut sm">{formatCents(Math.round(pc.value.basis_per100_cents * 10))}/kg</div> : null)}</> : webP?.value_score != null ? <><div className={'stile ' + (webP.value_score >= 65 ? 'g' : webP.value_score >= 40 ? 'w' : 'b')}>{webP.value_score}<small>{t('score.outOf')}</small></div><b>{webP.value_score >= 65 ? t('score.pqGood') : webP.value_score >= 40 ? t('score.pqOk') : t('score.pqLow')}</b>{webPack != null ? <div className="mut sm">{t('score.pqApprox', { p: formatCents(webPack) })}</div> : webPerKg != null ? <div className="mut sm">{formatCents(webPerKg)}/kg</div> : null}</> : webPriceLoading ? <><div className="scorebig" style={{ color: 'var(--mut)' }}>–</div><b className="mut"><span className="mini-ring" /> {t('alt.pricing')}</b></> : <><div className="scorebig" style={{ color: 'var(--mut)' }}>–</div><b className="mut">{t('score.pqNone')}</b></>}<span className="mut sm scoredef">{t('score.defValue')}</span></div>
+            <div title={usualOnly ? undefined : t('score.pqHint')} aria-live="polite" aria-busy={webPriceLoading || pricePending}><span className="scorecap">{usualOnly ? t('score.priceCap') : t('score.value')} <PqExplain usual={usualOnly} /></span>{pc?.value ? <><div className={'stile ' + (pc.value.value_score >= 65 ? 'g' : pc.value.value_score >= 40 ? 'w' : 'b')}><CountUp plain delay={140} value={pc.value.value_score} format={(x) => String(Math.round(x))} /><small>{t('score.outOf')}</small></div><b>{pc.value.value_score >= 65 ? t('score.pqGood') : pc.value.value_score >= 40 ? t('score.pqOk') : t('score.pqLow')}</b>{pc.value.approximate && (pc.value.basis_pack_cents != null ? <div className="mut sm">{t('score.pqApprox', { p: formatCents(pc.value.basis_pack_cents) })}</div> : pc.value.basis_per100_cents != null ? <div className="mut sm">{formatCents(Math.round(pc.value.basis_per100_cents * 10))}/kg</div> : null)}</> : webP?.value_score != null ? <><div className={'stile ' + (webP.value_score >= 65 ? 'g' : webP.value_score >= 40 ? 'w' : 'b')}>{webP.value_score}<small>{t('score.outOf')}</small></div><b>{webP.value_score >= 65 ? t('score.pqGood') : webP.value_score >= 40 ? t('score.pqOk') : t('score.pqLow')}</b>{webPack != null ? <div className="mut sm">{t('score.pqApprox', { p: formatCents(webPack) })}</div> : webPerKg != null ? <div className="mut sm">{formatCents(webPerKg)}/kg</div> : null}</> : (webPriceLoading || pricePending) ? <><div className="scorebig" style={{ color: 'var(--mut)' }}>–</div><b className="mut"><span className="mini-ring" />{t('score.pricingShort')}</b></> : pc?.typical ? <><div className="typhero" aria-label={t('score.pqNone')}>≈ {Math.round(pc.typical.per_kg_cents.low / 100)}–{Math.round(pc.typical.per_kg_cents.high / 100)}<small>€{t(isLiquid(p) ? 'score.perLUnit' : 'score.perKgUnit')}</small></div><small className="typnote">{t('score.priceEstimated')}</small></> : <><div className="scorebig" style={{ color: 'var(--mut)' }}>–</div><b className="mut">{t('score.pqNone')}</b></>}{!usualOnly && <span className="mut sm scoredef">{t('score.defValue')}</span>}</div>
           </div>
           <ul className="fl">
             {(p.score.flags ?? []).slice(0, 3).map((f: any) => <li key={f.key} className={f.level === 'bad' ? 'b' : 'w'}>{t('flag.' + f.key)}</li>)}
@@ -170,7 +170,7 @@ export default function Product({ barcode: barcodeProp, onBack }: { barcode?: st
           </ul>
         </>) : <Muted>{t('score.na')}</Muted>}
       </section>
-      {!noAlts && <button className="altcta" onClick={() => { haptic('tap'); go(routes.alternatives(p.id)); }}><span><b>{t('simple.findBetter')}</b><small>{t('simple.findBetterSub')}</small></span><i aria-hidden>→</i></button>}
+      {hasAlts && <button className="altcta" onClick={() => { haptic('tap'); go(routes.alternatives(p.id)); }}><span><b>{t('simple.findBetter')}</b><small>{t('simple.findBetterSub')}</small></span><i aria-hidden>→</i></button>}
 
       {p.score && (() => {
         const s = p.score, dims = ((s.dimensions ?? []) as any[]).filter((d) => d.relevant !== false && d.key !== 'micro' && !d.missing && d.score != null);

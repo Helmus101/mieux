@@ -8,6 +8,9 @@ export async function searchAddress(q: string): Promise<Home[]> {
   try { return await api.searchAddress(q); } catch { return []; }
 }
 
-/** Google Maps directions from home (or the current position when home is unknown) to a shop. */
-export const directionsUrl = (to: { lat: number; lon: number }, from?: { lat?: number; lon?: number } | null) =>
-  `https://www.google.com/maps/dir/?api=1&destination=${to.lat},${to.lon}${from?.lat != null ? `&origin=${from.lat},${from.lon}` : ''}&travelmode=walking`;
+/** Google Maps search for the shop: its name and street address when known (they come from Overture Maps and are exact), otherwise the chain
+ *  around its position (OpenStreetMap pins are approximate). Google's own listing then shows the opening hours and whether it is open. */
+export const directionsUrl = (to: { lat: number; lon: number; name?: string | null; address?: string | null }) =>
+  to.address
+    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${to.name ? to.name + ', ' : ''}${to.address}`)}`
+    : `https://www.google.com/maps/search/${encodeURIComponent(to.name || 'supermarché')}/@${to.lat.toFixed(6)},${to.lon.toFixed(6)},17z`;

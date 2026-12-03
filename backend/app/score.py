@@ -208,7 +208,7 @@ def ns_letter(points: int) -> str:
 
 
 # Nutri-Score points -> nutritional quality /100. Deliberately demanding: B ends near 76, C near 48, D from 32 down to 12, E collapses.
-_NQ = [(-15, 100), (0, 92), (2, 76), (10, 48), (11, 32), (18, 12), (30, 3), (40, 0)]  # D starts a step below C (Yuka rates letters, not a smooth slope)
+_NQ = [(-15, 100), (0, 92), (2, 76), (10, 48), (11, 28), (18, 8), (30, 2), (40, 0)]  # D starts a step below C (Yuka rates letters, not a smooth slope)
 
 
 MILK_OR_PLANT = re.compile(r"(?:^|\s)en:(?:milks|plant-based-beverages|plant-milks|dairy-drinks|milk-substitutes|soy-milks|oat-drinks|almond-drinks|rice-drinks)\b")
@@ -498,7 +498,7 @@ def quality(p: Dict[str, Any], organic: bool = False, raw: Optional[Dict[str, An
     total = nq if iq is None else .8 * nq + .2 * iq
     if strict:  # Yuka's published split is 60 % nutrition / 30 % additives / 10 % organic; ingredient quality keeps a
         # smaller share (15 %) because it carries what Nutri-Score cannot see: added-sugar amount, artificial additives, NOVA 4.
-        ing_mark = dscore["ingredients"][0] if dscore["ingredients"][0] is not None else 50.0  # no ingredient list: neither a bonus nor a penalty, and confidence drops
+        ing_mark = dscore["ingredients"][0] if dscore["ingredients"][0] is not None else 50.0  # no ingredient list: neither a bonus nor a penalty
         total = .55 * nq + .30 * dscore["additives"][0] + .15 * ing_mark + (10 if organic else 0)
     caps = []
     total2 = total if strict else min(total, nq + 8)

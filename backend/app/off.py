@@ -71,28 +71,34 @@ class _Local:
         self._sig = None
         self._quick = False
         self._lock = threading.Lock()
+        self._tl = threading.local()
 
     def _c(self) -> Optional[sqlite3.Connection]:
+        """One read-only connection per thread. A single shared connection behind a lock made every request queue behind the
+        background price and prefetch threads (0.3 s waiting for a 3 ms lookup); the file is read-only, so threads never conflict."""
         try:
             st = os.stat(self.path)
         except OSError:
             return None
         sig = (st.st_mtime, st.st_size)
-        with self._lock:
-            if self._conn is None or sig != self._sig:
-                try:
-                    self._conn = sqlite3.connect(f"file:{self.path}?mode=ro", uri=True, check_same_thread=False)
-                    self._sig = sig
-                    self._quick = False
-                    if os.path.exists(self.quick_path):
-                        try:  # compact side index (scripts/build_quick_index.py), read-only, joined by code
-                            self._conn.execute("attach database ? as quick", (f"file:{self.quick_path}?mode=ro",))
-                            self._quick = True
-                        except sqlite3.Error:
-                            self._quick = False
+        tl = self._tl
+        if getattr(tl, "conn", None) is None or getattr(tl, "sig", None) != sig:
+            try:
+                conn = sqlite3.connect(f"file:{self.path}?mode=ro", uri=True, check_same_thread=False)
+            except sqlite3.Error:
+                tl.conn = None
+                return None
+            quick = False
+            if os.path.exists(self.quick_path):
+                try:  # compact side index (scripts/build_quick_index.py), read-only, joined by code
+                    conn.execute("attach database ? as quick", (f"file:{self.quick_path}?mode=ro",))
+                    quick = True
                 except sqlite3.Error:
-                    self._conn = None
-            return self._conn
+                    quick = False
+            tl.conn, tl.sig = conn, sig
+            with self._lock:
+                self._conn, self._sig, self._quick = conn, sig, quick
+        return tl.conn
 
     # -- whole-category selection over the compact side index ---------------------------------------------------------
     _QUICK_COLS = {"sugar", "salt", "protein", "fibre", "sat", "kcal", "grade"}
@@ -219,6 +225,13 @@ class _Local:
                 out[r[0]] = {"type": r[1], "category": r[2], "department": r[3], "level": r[4], "source": r[5]}
         return out
 
+    def taxo_codes(self, column: str, value: str, limit: int = 6000) -> List[str]:
+        """Codes placed in this Mieux type (column 'type') or category (column 'category'), most scanned first."""
+        if column not in ("type", "category") or not value:
+            return []
+        rows = self._q(f"select code from off_taxo where {column}=? order by scans desc limit ?", (value, limit))
+        return [r[0] for r in rows or []]
+
     def quick_products(self, codes: List[str]) -> List[Dict[str, Any]]:
         """Full records for these codes (only these are parsed): the expensive step happens on the final shortlist."""
         out: List[Dict[str, Any]] = []
@@ -236,11 +249,10 @@ class _Local:
         c = self._c()
         if c is None:
             return None
-        with self._lock:
-            try:
-                return c.execute(sql, args).fetchall()
-            except sqlite3.Error:
-                return None
+        try:
+            return c.execute(sql, args).fetchall()
+        except sqlite3.Error:
+            return None
 
     def available(self) -> bool:
         return bool(self._q("select 1 from off_products limit 1"))
@@ -414,6 +426,9 @@ class OFFClient:
 
     def taxo_places(self, codes: List[str]) -> Dict[str, Dict[str, Any]]:
         return self.local.taxo_places(codes)
+
+    def taxo_codes(self, column: str, value: str, limit: int = 6000) -> List[str]:
+        return self.local.taxo_codes(column, value, limit)
 
     def quick_products(self, codes: List[str]) -> List[Dict[str, Any]]:
         """Full records for the final shortlist only."""
