@@ -15,7 +15,10 @@ def test_newsletter_needs_consent_valid_email_and_saves_once(monkeypatch):
     assert c.get("/v1/newsletter/subscribers").status_code == 404
     r = c.get("/v1/newsletter/subscribers", headers={"X-Admin-Key": "k-test"}).json()
     assert [x["email"] for x in r["subscribers"]].count("test.news@example.com") == 1
-    assert c.delete("/v1/newsletter", params={"email": "test.news@example.com"}).status_code == 200
+    assert c.delete("/v1/newsletter", params={"email": "test.news@example.com"}).status_code == 403
+    assert c.delete("/v1/newsletter", params={"email": "test.news@example.com", "token": "x" * 32}).status_code == 403
+    tok = r["subscribers"][0]["unsubscribe_token"]
+    assert c.delete("/v1/newsletter", params={"email": "test.news@example.com", "token": tok}).status_code == 200
     r = c.get("/v1/newsletter/subscribers", headers={"X-Admin-Key": "k-test"}).json()
     assert "test.news@example.com" not in [x["email"] for x in r["subscribers"]]
 

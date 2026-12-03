@@ -1,5 +1,6 @@
 import contextvars
 import hashlib
+import hmac
 import re
 import urllib.parse
 import secrets
@@ -1479,9 +1480,23 @@ def newsletter_subscribe(request: Request, background: BackgroundTasks, body: Ne
     return {"ok": True}
 
 
+def _unsub_token(email: str) -> str:
+    """Proof that an unsubscribe comes from the address's owner: the token travels in the link of each email."""
+    salt = os.getenv("USAGE_SALT") or os.getenv("JWT_SECRET_KEY")
+    if not salt:
+        raise RuntimeError("USAGE_SALT or JWT_SECRET_KEY environment variable must be set")
+    return hmac.new(salt.encode(), f"unsub|{email}".encode(), hashlib.sha256).hexdigest()[:32]
+
+
 @app.delete("/v1/newsletter")
 @limiter.limit("10/minute")
-def newsletter_unsubscribe(request: Request, background: BackgroundTasks, email: str, s: Session = Depends(get_db)):
+def newsletter_unsubscribe(request: Request, background: BackgroundTasks, email: str, token: Optional[str] = None,
+                           x_admin_key: Optional[str] = Header(None), s: Session = Depends(get_db)):
+    """Needs the address's own token (from the email link) or the admin key: before, anyone could unsubscribe anyone."""
+    key = os.environ.get("ADMIN_KEY")
+    is_admin = bool(key and x_admin_key and secrets.compare_digest(x_admin_key, key))
+    if not is_admin and not (token and secrets.compare_digest(token, _unsub_token(email.strip().lower()))):
+        raise HTTPException(403, "Invalid unsubscribe link")
     s.query(db.Subscriber).filter(db.Subscriber.email == email.strip().lower()).delete()
     s.commit()
     background.add_task(supabase_sync.delete_subscriber, email.strip().lower())
@@ -1496,7 +1511,7 @@ def newsletter_list(request: Request, x_admin_key: Optional[str] = Header(None),
     if not key or not x_admin_key or not secrets.compare_digest(x_admin_key, key):
         raise HTTPException(404, "Not found")
     rows = s.query(db.Subscriber).order_by(db.Subscriber.consent_at.desc()).all()
-    return {"count": len(rows), "subscribers": [{"email": r.email, "lang": r.lang, "country": r.country, "at": r.consent_at.isoformat() if r.consent_at else None} for r in rows]}
+    return {"count": len(rows), "subscribers": [{"email": r.email, "lang": r.lang, "country": r.country, "at": r.consent_at.isoformat() if r.consent_at else None, "unsubscribe_token": _unsub_token(r.email)} for r in rows]}
 
 
 @app.get("/v1/people")
