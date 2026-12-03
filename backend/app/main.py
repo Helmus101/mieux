@@ -158,16 +158,7 @@ class VisitBatcher:
 
 visit_batcher = VisitBatcher(batch_size=10, flush_interval=30)
 
-# Rate limiting
-def client_ip(request: Request) -> str:
-    """Rate limit per real client address. Fly sets Fly-Client-IP itself (a client cannot forge it); the first X-Forwarded-For hop
-    is client-controlled, so it is only a last resort when neither Fly's header nor a socket address is available."""
-    return request.headers.get("fly-client-ip") or get_remote_address(request) or (request.headers.get("x-forwarded-for") or "").split(",")[-1].strip() or "unknown"
-
-
-# Every route has a ceiling per client address (the explicit @limiter.limit decorators below are stricter); anonymous
-# sessions are free to create, so without this the write routes were unbounded. Health checks are exempt.
-limiter = Limiter(key_func=client_ip, default_limits=[os.getenv("DEFAULT_RATE_LIMIT", "300/minute")])
+from .deps import client_ip, limiter, lang_of, get_db, user, admin_ok, is_account, _SESSION_ID  # noqa: F401  (main.limiter / main.client_ip are used by tests)
 app = FastAPI(title="Mieux API", version="0.2")
 
 
@@ -323,35 +314,6 @@ with app.state.sessions() as _s:
 WEB = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "index.html"))
 
 
-def lang_of(x_lang: Optional[str] = Header(None)) -> str:
-    return "en" if (x_lang or "fr").lower().startswith("en") else "fr"
-
-
-def get_db() -> Iterator[Session]:
-    s = app.state.sessions()
-    try:
-        yield s
-    finally:
-        s.close()
-
-
-_SESSION_ID = re.compile(r"^[A-Za-z0-9_.:-]{8,128}$")   # bounded and plain: an id is a row key, never free text
-
-
-def user(x_session_id: Optional[str] = Header(None), s: Session = Depends(get_db)) -> str:
-    """Every request is anonymous: the device sends X-Session-Id and that is the user. No accounts, no tokens."""
-    if not x_session_id or not _SESSION_ID.match(x_session_id):
-        raise HTTPException(401, "X-Session-Id header required")
-    uid = x_session_id
-    if not s.get(db.User, uid):
-        try:
-            s.add(db.User(id=uid))
-            s.commit()
-        except IntegrityError:  # a parallel first request created it
-            s.rollback()
-    return uid
-
-
 # ---- models
 class Prefs(BaseModel):
     diet: str = "omnivore"
@@ -485,12 +447,6 @@ def _ctx_map(ex: ThreadPoolExecutor, fn, items) -> list:
 
 
 REQ_PREFS: "contextvars.ContextVar[Optional[Prefs]]" = contextvars.ContextVar("req_prefs", default=None)
-
-
-def is_account(s: Session, uid: str) -> bool:
-    """A signed-in (Supabase) person: nothing about them is stored except a scan counter."""
-    row = s.get(db.User, uid)
-    return bool(row and row.supabase_id)
 
 
 def prefs_of(s: Session, uid: str) -> Prefs:
@@ -1422,126 +1378,6 @@ def put_prefs(body: Prefs, uid: str = Depends(user), s: Session = Depends(get_db
     s.merge(r)
     s.commit()
     return body
-
-
-class MeIdentity(BaseModel):
-    name: Optional[str] = None
-    city: Optional[str] = None
-    postcode: Optional[str] = None
-    platform: Optional[str] = None  # web | ios | android | native
-
-
-def _identity(row: Optional[db.User]) -> Dict[str, Any]:
-    if row is None:
-        return {"name": None, "city": None, "postcode": None, "platform": None, "first_seen": None, "last_seen": None}
-    return {"name": row.name, "city": row.city, "postcode": row.postcode, "platform": row.platform,
-            "first_seen": row.created_at.isoformat() if row.created_at else None,
-            "last_seen": row.last_seen_at.isoformat() if row.last_seen_at else None}
-
-
-@app.get("/v1/me/profile")
-def get_identity(uid: str = Depends(user), s: Session = Depends(get_db)):
-    """What is stored about this person: a first name and a city. No account, no e-mail, no password."""
-    return _identity(s.get(db.User, uid))
-
-
-@app.put("/v1/me/profile")
-def put_identity(body: MeIdentity, uid: str = Depends(user), s: Session = Depends(get_db)):
-    """Save the first name and city typed in the profile, so the owner can see who uses Mieux and the profile
-    survives a cleared browser. Everything else (scans, receipts, prices) stays on the device."""
-    if is_account(s, uid):
-        return _identity(None)
-    row = s.get(db.User, uid) or db.User(id=uid)
-    row.name = (body.name or "").strip()[:80] or None
-    row.city = (body.city or "").strip()[:80] or None
-    row.postcode = (body.postcode or "").strip()[:12] or None
-    row.platform = (body.platform or "").strip()[:16] or None
-    row.last_seen_at = db.now()
-    s.merge(row)
-    s.commit()
-    return _identity(row)
-
-
-class NewsletterIn(BaseModel):
-    email: str
-    consent: bool = False
-
-
-_EMAIL_RE = re.compile(r"^[^@\s]{1,64}@[^@\s]{1,255}\.[^@\s.]{2,}$")
-
-
-@app.post("/v1/newsletter")
-@limiter.limit("10/minute")
-def newsletter_subscribe(request: Request, background: BackgroundTasks, body: NewsletterIn, s: Session = Depends(get_db), lang: str = Depends(lang_of)):
-    """Optional news by email. Only stored with an explicit tick of the consent box; one row per address."""
-    email = body.email.strip().lower()
-    if not body.consent:
-        raise HTTPException(422, "Consent is required")
-    if len(email) > 320 or not _EMAIL_RE.match(email):
-        raise HTTPException(422, "Invalid email")
-    if not s.query(db.Subscriber).filter(db.Subscriber.email == email).first():
-        s.add(db.Subscriber(email=email, lang=lang, country=request.headers.get("x-country", "FR")[:2].upper()))
-        s.commit()
-    background.add_task(supabase_sync.push_subscriber, email, lang, request.headers.get("x-country", "FR")[:2].upper())
-    return {"ok": True}
-
-
-def _unsub_token(email: str) -> str:
-    """Proof that an unsubscribe comes from the address's owner: the token travels in the link of each email."""
-    salt = os.getenv("USAGE_SALT") or os.getenv("JWT_SECRET_KEY")
-    if not salt:
-        raise RuntimeError("USAGE_SALT or JWT_SECRET_KEY environment variable must be set")
-    return hmac.new(salt.encode(), f"unsub|{email}".encode(), hashlib.sha256).hexdigest()[:32]
-
-
-@app.delete("/v1/newsletter")
-@limiter.limit("10/minute")
-def newsletter_unsubscribe(request: Request, background: BackgroundTasks, email: str, token: Optional[str] = None,
-                           x_admin_key: Optional[str] = Header(None), s: Session = Depends(get_db)):
-    """Needs the address's own token (from the email link) or the admin key: before, anyone could unsubscribe anyone."""
-    key = os.environ.get("ADMIN_KEY")
-    is_admin = bool(key and x_admin_key and secrets.compare_digest(x_admin_key, key))
-    if not is_admin and not (token and secrets.compare_digest(token, _unsub_token(email.strip().lower()))):
-        raise HTTPException(403, "Invalid unsubscribe link")
-    s.query(db.Subscriber).filter(db.Subscriber.email == email.strip().lower()).delete()
-    s.commit()
-    background.add_task(supabase_sync.delete_subscriber, email.strip().lower())
-    return {"ok": True}
-
-
-@app.get("/v1/newsletter/subscribers")
-@limiter.limit("10/minute")
-def newsletter_list(request: Request, x_admin_key: Optional[str] = Header(None), s: Session = Depends(get_db)):
-    """The list of addresses: closed (404) unless ADMIN_KEY is set and sent as X-Admin-Key."""
-    key = os.environ.get("ADMIN_KEY")
-    if not key or not x_admin_key or not secrets.compare_digest(x_admin_key, key):
-        raise HTTPException(404, "Not found")
-    rows = s.query(db.Subscriber).order_by(db.Subscriber.consent_at.desc()).all()
-    return {"count": len(rows), "subscribers": [{"email": r.email, "lang": r.lang, "country": r.country, "at": r.consent_at.isoformat() if r.consent_at else None, "unsubscribe_token": _unsub_token(r.email)} for r in rows]}
-
-
-@app.get("/v1/people")
-@limiter.limit("10/minute")
-def people(request: Request, days: int = 30, limit: int = 100,
-           x_admin_key: Optional[str] = Header(None), s: Session = Depends(get_db)):
-    """Who is using Mieux: the names and cities people saved, newest activity first. Closed unless ADMIN_KEY is set
-    and sent as X-Admin-Key, so this list is never public."""
-    key = os.environ.get("ADMIN_KEY")
-    if not key:
-        raise HTTPException(404, "Not found")
-    if not x_admin_key or not secrets.compare_digest(x_admin_key, key):
-        raise HTTPException(404, "Not found")
-    days, limit = max(1, min(365, days)), max(1, min(500, limit))
-    since = db.now() - timedelta(days=days)
-    rows = [r for r in s.query(db.User).order_by(db.User.created_at.desc()).limit(5000).all() if (r.last_seen_at or r.created_at) and (r.last_seen_at or r.created_at) >= since]
-    rows.sort(key=lambda r: r.last_seen_at or r.created_at, reverse=True)
-    rows = rows[:limit]
-    scans = dict(s.query(db.Scan.user_id, func.count(db.Scan.id)).group_by(db.Scan.user_id).all())
-    return {"total_users": s.query(func.count(db.User.id)).scalar() or 0,
-            "with_name": s.query(func.count(db.User.id)).filter(db.User.name.isnot(None)).scalar() or 0,
-            "window_days": days,
-            "people": [{**_identity(r), "id": r.id, "scans": scans.get(r.id, 0)} for r in rows],
-            "note": "Sans compte : un identifiant d'appareil, le prénom et la ville saisis dans le profil."}
 
 
 def _warm_stores(chains: List[str], lat: float, lon: float) -> None:
@@ -2642,6 +2478,10 @@ def erase(uid: str = Depends(user), s: Session = Depends(get_db)):
 
 
 # ---- health endpoints
+from .routes import people as _people_routes
+app.include_router(_people_routes.router)
+
+
 @app.get("/health")
 @limiter.limit("60/minute")
 def health_check(request: Request):

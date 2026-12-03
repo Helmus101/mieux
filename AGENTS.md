@@ -96,3 +96,12 @@ to its whole category: only declared close siblings (`app/data/sibling_types.txt
 `backend/app/receipts.py` parses receipts deterministically (no LLM for arithmetic; the user confirms every product
 match) for Carrefour, Monoprix, Leclerc, Auchan, Lidl, Aldi, Intermarché, Franprix and Casino. The feature is not shown
 in the web app today.
+
+
+## Backend layout (routes split out of main.py)
+
+`app/deps.py` holds what every route needs: `limiter`, `client_ip`, `get_db`, `user`, `lang_of`, `is_account`, `admin_ok`.
+Route modules live in `app/routes/` as `APIRouter`s and import from `deps`, never from `main` (that would be an import cycle);
+`main.py` includes them before the catch-all `/{path}` route. `app/routes/people.py` (profile, newsletter, admin people list)
+is the first; move more groups the same way when their helpers can come along. Why: `main.py` had grown to ~2,700 lines.
+Scaling knobs (env): `THREADPOOL_SIZE` (80), `DB_POOL_SIZE` (10), `DB_MAX_OVERFLOW` (20).
