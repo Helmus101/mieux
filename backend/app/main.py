@@ -168,6 +168,14 @@ def client_ip(request: Request) -> str:
 # sessions are free to create, so without this the write routes were unbounded. Health checks are exempt.
 limiter = Limiter(key_func=client_ip, default_limits=[os.getenv("DEFAULT_RATE_LIMIT", "300/minute")])
 app = FastAPI(title="Mieux API", version="0.2")
+
+
+@app.on_event("startup")
+def _size_threadpool() -> None:
+    """Sync routes run in anyio's threadpool (40 threads by default). Many wait on Open Food Facts, address or price sites,
+    so a burst of slow upstream calls used to stall every other request; THREADPOOL_SIZE raises the ceiling."""
+    import anyio.to_thread
+    anyio.to_thread.current_default_thread_limiter().total_tokens = int(os.getenv("THREADPOOL_SIZE", "80"))
 app.state.limiter = limiter
 app.add_middleware(SlowAPIMiddleware)
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)

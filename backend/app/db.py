@@ -173,13 +173,14 @@ def make_session_factory(url: str = None):
         def sqlite_config(dbapi_conn, _):
             dbapi_conn.execute("PRAGMA journal_mode=WAL")  # Write-ahead logging for better concurrency
             dbapi_conn.execute("PRAGMA synchronous=NORMAL")  # Safer than FULL, faster than OFF
-            dbapi_conn.execute("PRAGMA cache_size=-64000")  # 64 MB cache
+            dbapi_conn.execute("PRAGMA cache_size=-16000")  # 16 MB per connection: the user database is small, and 30 connections x 64 MB could reach ~2 GB on a 2 GB VM
             dbapi_conn.execute("PRAGMA temp_store=MEMORY")  # Use memory for temp tables
             dbapi_conn.execute("PRAGMA mmap_size=30000000")  # Memory-mapped I/O
             dbapi_conn.execute("PRAGMA page_size=4096")  # Align with OS page size
         kw["echo_pool"] = False
-        kw["pool_size"] = 5
-        kw["max_overflow"] = 10
+        # Sized for the request threadpool (THREADPOOL_SIZE in main.py): with 5+10 a burst of slow requests waited 30 s for a connection.
+        kw["pool_size"] = int(os.environ.get("DB_POOL_SIZE", "10"))
+        kw["max_overflow"] = int(os.environ.get("DB_MAX_OVERFLOW", "20"))
         eng = create_engine(url, **kw)
         listen(eng, "connect", sqlite_config)
         Base.metadata.create_all(eng)
