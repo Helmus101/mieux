@@ -117,3 +117,11 @@ fills from other frozen dishes, never from chilled meals. The alternatives gate 
 rule change only reaches alternatives after those tables are rebuilt (`build_taxonomy_index`, ~25 min, on a copy, then ship only the changed rows with a backup)
 and `build_alt_index` is rerun. A frozen meal also takes no "alias" retrieval hints (rice, chilled deli meals). The bare OFF tag `frozen-foods` is not evidence:
 it sits on canned cassoulet, canned tuna and coleslaw; only specific frozen tags, "surgelé" in the name, or a frozen-only brand count.
+
+**Shipping a placement change to production without the full rebuild.** Rebuild on a COPY of `off_local.db` (never in place: `build_taxonomy_index` deletes and refills
+the tables, and it takes ~96 min for 1.1 M products on a laptop), diff old against new, keep only the rows that matter, and put them in a small SQLite file with the
+same `off_taxo` / `off_tax` tables. Upload it with `fly ssh sftp` and run `scripts/apply_taxo_rows.py` on the server (dry run first; `--apply` backs up the replaced rows
+in `off_taxo_bak_<stamp>` and applies in one transaction). Then update only those codes' rows in `alt_index.db` (`alt_tax`) after copying the file to
+`alt_index.db.prev-<date>`: a full `build_alt_index` next to the running API risks the 1 GB machine. Never delete the `-wal` file of a database copy that was written to
+(it corrupts the copy). Done on 2026-12-06 for frozen meals: 3,267 placements, 536 of them in the alternatives index; backups `off_taxo_bak_20261206064313`,
+`alt_index.db.prev-20261206`.
