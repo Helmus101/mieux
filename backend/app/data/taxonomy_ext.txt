@@ -707,3 +707,10 @@ T|22_SURGELES_FRUITS_LEGUMES|Fruits surgelés divers|Other frozen fruit|€/kg
 T|04_PRODUITS_LAITIERS_OEUFS_FROMAGES|Gorgonzola, stilton et bleus étrangers|Gorgonzola, stilton and foreign blues|€/kg
 T|05_ALTERNATIVES_VEGETALES_VIANDES_VEGETALES|Steak et morceaux végétaux|Plant-based steaks and pieces|€/kg
 T|06_BOULANGERIE_PAINS_PAINS|Pain italien (focaccia, ciabatta)|Italian bread|€/kg
+# ===== 22 frozen ready meals: a frozen dish is compared with other frozen dishes only, never with chilled deli meals, rice or sauces
+C|22|PLATS_CUISINES|Plats cuisinés surgelés|Frozen ready meals
+T|22_SURGELES_PLATS_CUISINES|Plat surgelé de viande ou volaille en sauce|Frozen meat or poultry dish|€/kg
+T|22_SURGELES_PLATS_CUISINES|Lasagnes, pâtes, gratins et hachis surgelés|Frozen pasta, lasagne and gratin|€/kg
+T|22_SURGELES_PLATS_CUISINES|Plat surgelé de poisson ou fruits de mer|Frozen fish or seafood dish|€/kg
+T|22_SURGELES_PLATS_CUISINES|Plat surgelé végétarien|Frozen vegetarian dish|€/kg
+T|22_SURGELES_PLATS_CUISINES|Autre plat cuisiné surgelé|Other frozen ready meal|€/kg

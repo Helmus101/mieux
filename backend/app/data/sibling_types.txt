@@ -29,3 +29,5 @@ Pain au levain | Pain au levain tranché | Pain de campagne | Pain complet | Pai
 Beurre doux | Beurre de baratte | Beurre AOP
 # Salted butters
 Beurre demi-sel | Beurre salé
+# Frozen ready meals: only each other (a thin type fills from these, never from chilled meals, rice or sauces)
+Plat surgelé de viande ou volaille en sauce | Lasagnes, pâtes, gratins et hachis surgelés | Plat surgelé de poisson ou fruits de mer | Plat surgelé végétarien | Autre plat cuisiné surgelé

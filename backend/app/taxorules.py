@@ -111,6 +111,76 @@ def _chain(nid: str, nodes: Dict[str, Any]) -> Dict[str, Optional[str]]:
     return {"type": nid if lvl == 3 else None, "category": cat, "department": dep, "level": lvl}
 
 
+# ---- frozen ready meals --------------------------------------------------------------------------------------------------
+# A frozen dish ("Picard butter chicken et riz") is shopped against other frozen dishes, not against chilled deli meals, plain rice
+# or a jar of sauce. The ordinary rules look at the dish name first, so a frozen signal plus a "this is a meal" signal decides
+# before them. Frozen alone is not enough (frozen peas, ice cream, pizza keep their own types); neither is "meal" alone (chilled).
+_FROZEN_BRANDS = ("picard", "thiriet", "toupargel")   # sell frozen food only
+_FROZEN_NAME = re.compile(r"\b(surgele\w*|congele\w*|frozen)\b")
+# The bare tag "frozen-foods" is NOT evidence: Open Food Facts puts it on canned cassoulet, canned tuna and coleslaw. Only a specific
+# frozen tag counts ("frozen-ready-made-meals", "frozen-lasagne", "frozen-meals-with-meat"), and a canned tag always vetoes it.
+_FROZEN_TAG = re.compile(r"(?:^|\|)(?!frozen foods(?:\||$))[a-z ]*\bfrozen\b[a-z ]*(?:\||$)")
+_CANNED_TAG = re.compile(r"\bcanned\b|\bshelf stable\b|\bambient\b")
+_MEAL_TAG = re.compile(r"(?:^|\|)(?:meals|[a-z ]*ready made meals|[a-z ]* dishes|microwave meals|[a-z ]*lasagn\w*|prepared lasagne|frozen meals[a-z ]*)(?:\||$)")
+_MEAL_NAME = re.compile(r"\b(lasagn?es?|cannelloni|ravioli|tortellini|gnocchi|gratin|hachis|parmentier|blanquette|bourguignon|cassoulet|couscous|tajine|paella|risotto|chili|curry|tikka|butter chicken|colombo|basquaise|choucroute|tartiflette|brandade|moussaka|bolognaise|carbonara|poulet (?:au|aux|a la|roti|basquaise)|saute de|navarin|pot au feu|potee|daube|ragout|dahl|plat cuisine|plats? complet|bowl)\b")
+# things that are frozen and sometimes tagged "meals" but have their own, more exact types
+_NOT_A_MEAL = re.compile(r"^(?:sauces?|aiguillettes?|eminces?|bouillons?|fonds?)\b|\b(?:samosas?|pastillas?|galettes?|boudins?|le special|crousti\w*|pockets?|buns?|paniers?|moelleuses?|hot dogs?|minis?)\b|\b(pizzas?|quiches?|tartes?|tourtes?|feuillete\w*|nems?|samoussas?|bouchees?|burgers?|nuggets?|brochettes?|cordons? bleus?|croquettes?|panes?|panures?|batonnets?|beignets?|sandwich\w*|wraps?|glaces?|sorbets?|desserts?|gateaux?|buches?|legumes? (?:pour|a)|frites|fruits?|steaks? hach\w*)\b")
+_PIECE = re.compile(r"^(?:\d+ )?(?:cuisses?|filets?|escalopes?|magrets?|blancs?|cotes?|pavés?|paves?|rotis?|steaks?|hauts? de cuisse|pilons?|ailes?|rôti)\b")
+_WITH_SIDE = re.compile(r"\b(sauce|riz|pates|gratin|legumes|pommes? de terre|puree|semoule|boulgour|haricots|lentilles|accompagn\w*|garni\w*|dauphinois|ratatouille|champignons)\b")
+_NOT_A_MEAL_TAG = re.compile(r"\b(pizzas?|quiches?|pies|ice creams?|desserts?|sandwiches|burgers?|skewers|nuggets|breaded)\b")
+_FM_PASTA = re.compile(r"\b(lasagn?es?|cannelloni|ravioli|raviolis|tortellini|tortelloni|gnocchi|tagliatelles?|spaghettis?|penne|macaronis?|pates|pasta)\b")
+_FM_FISH = re.compile(r"\b(saumon|cabillaud|colin|poissons?|morue|thon|crevettes?|gambas|fruits de mer|merlu|lieu|dorade|haddock|cuisine de la mer|noix de saint jacques|saint jacques|fish|salmon|shrimps?|seafood|cod)\b")
+_FM_MEAT = re.compile(r"\b(poulet|chicken|boeuf|beef|veau|porc|pork|agneau|dinde|canard|jambon|lardons?|saucisses?|bolognaise|bourguignon|blanquette|cassoulet|couscous|tajine|curry|tikka|butter chicken|colombo|basquaise|choucroute|navarin|pot au feu|potee|daube|ragout|carbonara|chili|merguez|volaille|viande|poultry|meat)\b")
+_FM_ANIMAL = re.compile(r"\b(poulet|chicken|boeuf|beef|veau|porc|pork|agneau|dinde|canard|jambon|lardons?|saucisses?|merguez|volaille|viande|poultry|meat|saumon|cabillaud|colin|poissons?|thon|crevettes?|morue|fish|salmon|shrimps?)\b")   # a real animal word: "curry de légumes" has none
+_FM_LAND = re.compile(r"\b(poulet|chicken|boeuf|beef|veau|porc|pork|agneau|dinde|canard|jambon|lardons?|saucisses?|merguez|volaille|viande|poultry|meat)\b")
+_FM_VEG = re.compile(r"\b(vegetariens?|vegetariennes?|vegetarian|vegan|veggie|legumes|dahl|ratatouille|falafels?|vegetal\w*)\b")
+_FM_GRATIN = re.compile(r"\b(gratins?|hachis|parmentier|tartiflette|croziflette|brandade|moussaka|dauphinois)\b")
+_FM_TYPES = {"meat": "Plat surgelé de viande ou volaille en sauce", "pasta": "Lasagnes, pâtes, gratins et hachis surgelés",
+             "fish": "Plat surgelé de poisson ou fruits de mer", "veg": "Plat surgelé végétarien", "other": "Autre plat cuisiné surgelé"}
+
+
+def frozen_meal(name: Optional[str], generic_name: Optional[str] = None, tags: Optional[Sequence[str]] = None,
+                brand: Optional[str] = None) -> Optional[Dict[str, Any]]:
+    """The frozen-ready-meal type of a product, or None when it is not a frozen prepared dish."""
+    nt = norm(" ".join(x for x in (name, generic_name) if x))
+    tt = tag_text(tags)
+    if not nt and not tt:
+        return None
+    by_name = bool(_FROZEN_NAME.search(nt))
+    frozen = by_name or bool(_FROZEN_TAG.search(tt) or any(b in (brand or "").lower() for b in _FROZEN_BRANDS))
+    if not frozen or (_CANNED_TAG.search(tt) and not by_name):
+        return None
+    if _NOT_A_MEAL.search(nt) or (not _MEAL_NAME.search(nt) and _NOT_A_MEAL_TAG.search(tt)):
+        return None
+    if _PIECE.search(nt) and not (_MEAL_NAME.search(nt) or _WITH_SIDE.search(nt)):
+        return None
+    if not (_MEAL_NAME.search(nt) or _MEAL_TAG.search(tt)):
+        return None
+    animal = bool(_FM_ANIMAL.search(nt))   # any animal word, fish included: a vegetarian dish has none
+    land = bool(_FM_LAND.search(nt))       # meat or poultry: a fish dish has none ("saumon et poulet" is a meat dish)
+    if _FM_PASTA.search(nt):
+        kind = "pasta"
+    elif _FM_GRATIN.search(nt):
+        kind = "pasta"
+    elif _FM_FISH.search(nt) and not land:
+        kind = "fish"
+    elif _FM_VEG.search(nt) and not animal:
+        kind = "veg"
+    elif land or (_FM_MEAT.search(nt) and not _FM_VEG.search(nt)) or re.search(r"\b(meals with (?:meat|chicken)|poultry meals|beef dishes|pork dishes|meat dishes)\b", tt):
+        kind = "meat"
+    elif _FM_FISH.search(nt):
+        kind = "fish"
+    elif re.search(r"\b(vegetarian|vegan|vegetable)\b", tt):
+        kind = "veg"
+    else:
+        kind = "other"
+    L = load()
+    tid = next((k for k, n in L["nodes"].items() if n["level"] == 3 and n["name_fr"] == _FM_TYPES[kind]), None)
+    if not tid:
+        return None
+    return {**_chain(tid, L["nodes"]), "source": "frozen", "rule": 0}
+
+
 def _refuses(veto: Any, nt: str, type_name: Optional[str]) -> bool:
     """A veto match counts unless the matched word is part of the type's own name ("rillettes" in "Rillettes de saumon")."""
     own = set(norm(type_name).split())
@@ -136,8 +206,11 @@ _DRY_WORD = re.compile(r"\b(secs?|seches?|dried|dry|sachet)\b")
 _LEAD = re.compile(r"(?:\d+\s*(?:x\s*)?|x\s*\d+\s*|mini\s*|lot de \d+\s*)+")   # "2 Boudins", "Mini-Boudins", "x4 ...": still the head noun
 
 
-def match(name: Optional[str], generic_name: Optional[str] = None, tags: Optional[Sequence[str]] = None) -> Optional[Dict[str, Any]]:
-    """Earliest rule that hits on the name or on the tags. None when no rule hits."""
+def match(name: Optional[str], generic_name: Optional[str] = None, tags: Optional[Sequence[str]] = None, brand: Optional[str] = None) -> Optional[Dict[str, Any]]:
+    """Earliest rule that hits on the name or on the tags. None when no rule hits. A frozen prepared dish is placed first (see frozen_meal)."""
+    fm = frozen_meal(name, generic_name, tags, brand)
+    if fm:
+        return fm
     L = load()
     nt = norm(" ".join(x for x in (name, generic_name) if x))
     tt = tag_text(tags)

@@ -71,7 +71,7 @@ def classify(name: Optional[str], generic_name: Optional[str] = None, brand: Opt
     rule fires does the older alias matcher below try; if that finds nothing too the product is reported as level 0 (unclassified)
     rather than forced into a wrong box. Returns type id, all matching type ids, substitution groups, category and department ids."""
     from . import taxorules
-    hit = taxorules.match(name, generic_name, categories)
+    hit = taxorules.match(name, generic_name, categories, brand)
     # A few brands make one kind of product only (throat lozenges): when the name alone does not already say so ("Bonbons aux plantes"),
     # the brand decides. A name that already finds a lozenge type (honey, menthol) keeps that more exact type.
     if any(b in (brand or '').lower() for b in _LOZENGE_BRANDS):
@@ -86,7 +86,8 @@ def classify(name: Optional[str], generic_name: Optional[str] = None, brand: Opt
         types = [hit["type"]] if hit["type"] else []
         groups = [group] if group else []
         # Other types the alias matcher also finds stay in `types` / `groups` as retrieval hints (the primary stays first).
-        extra = _classify_alias(name, generic_name)
+        # A frozen ready meal takes none: "Poulet tikka et riz basmati" would otherwise also search rice and chilled deli meals.
+        extra = {} if hit.get("source") == "frozen" else _classify_alias(name, generic_name)
         for tid in extra.get("types") or []:
             if tid not in types:
                 types.append(tid)

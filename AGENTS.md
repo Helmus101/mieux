@@ -105,3 +105,15 @@ Route modules live in `app/routes/` as `APIRouter`s and import from `deps`, neve
 `main.py` includes them before the catch-all `/{path}` route. `app/routes/people.py` (profile, newsletter, admin people list)
 is the first; move more groups the same way when their helpers can come along. Why: `main.py` had grown to ~2,700 lines.
 Scaling knobs (env): `THREADPOOL_SIZE` (80), `DB_POOL_SIZE` (10), `DB_MAX_OVERFLOW` (20).
+
+### Frozen ready meals are their own category (D_22 > "Plats cuisinés surgelés")
+
+`taxorules.frozen_meal()` runs before the ordinary rules: a product that is **frozen** (OFF tag containing `frozen`, "surgelé/congelé/frozen" in the name, or a
+frozen-only brand: Picard, Thiriet, Toupargel) **and a prepared dish** (a meal tag, or a dish word such as lasagne, curry, blanquette) is placed in one of five
+types: meat or poultry in sauce, pasta/lasagne/gratin/hachis, fish or seafood, vegetarian, other. Why: before, a Picard butter chicken landed in "basmati rice",
+"Indian sauces" or the chilled deli category, so its alternatives were rice or sauces. Frozen alone is not enough (peas, pizza, nuggets, ice cream keep their own
+types) and neither is "meal" alone (the chilled twin stays chilled). The five types are declared siblings of each other only (`sibling_types.txt`), so a thin type
+fills from other frozen dishes, never from chilled meals. The alternatives gate and candidate retrieval read the **stored** placements (`off_taxo` / `off_tax` in `off_local.db`), not a live classification, so a
+rule change only reaches alternatives after those tables are rebuilt (`build_taxonomy_index`, ~25 min, on a copy, then ship only the changed rows with a backup)
+and `build_alt_index` is rerun. A frozen meal also takes no "alias" retrieval hints (rice, chilled deli meals). The bare OFF tag `frozen-foods` is not evidence:
+it sits on canned cassoulet, canned tuna and coleslaw; only specific frozen tags, "surgelé" in the name, or a frozen-only brand count.

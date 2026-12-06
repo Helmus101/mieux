@@ -156,3 +156,59 @@ def test_canned_pulses_named_like_dried_ones_follow_their_tags():
     tags = ["en:canned-legumes", "en:red-beans", "en:canned-common-beans", "en:canned-red-kidney-beans"]
     assert taxo1000.classify("Haricots rouges", None, "Belle France", tags)["primary"]["name"] == "Haricots rouges cuits en conserve"
     assert taxo1000.classify("Lentilles blondes", None, None, ["en:lentils", "en:dried-lentils"])["primary"]["name"] == "Lentilles blondes sèches"
+
+
+@pytest.mark.parametrize("name,brand,tags,expected", [
+    # frozen + prepared dish -> the frozen ready-meal category, whatever the dish name says (rice, sauce, deli meal)
+    ("Butter chicken et riz pilaf", "Picard", ["en:meals", "en:butter-chicken", "en:frozen-meals-with-meat"], "Plat surgelé de viande ou volaille en sauce"),
+    ("Poulet Tikka et riz basmati", "Picard", ["en:meals", "en:frozen-foods", "en:frozen-ready-made-meals"], "Plat surgelé de viande ou volaille en sauce"),
+    ("Blanquette de veau et riz", "Thiriet", ["en:meals"], "Plat surgelé de viande ou volaille en sauce"),     # a frozen-only brand is the frozen signal
+    ("Lasagne bolognaise", "Picard", ["en:frozen-foods", "en:meals", "en:frozen-lasagne"], "Lasagnes, pâtes, gratins et hachis surgelés"),
+    ("Hachis parmentier surgelé", "Fleury Michon", ["en:frozen-foods"], "Lasagnes, pâtes, gratins et hachis surgelés"),
+    ("Saumon et riz sauce citron", "Picard", ["en:frozen-foods", "en:fish-dishes", "en:meals"], "Plat surgelé de poisson ou fruits de mer"),
+    ("Curry de légumes riz", "Picard", ["en:frozen-foods", "en:vegetarian-meals"], "Plat surgelé végétarien"),
+    ("Bœuf aux oignons et nouilles chinoises aux légumes", "Cuisine Évasion, Picard", ["en:meals"], "Plat surgelé de viande ou volaille en sauce"),   # vegetables in a beef dish do not make it vegetarian
+    # chilled twins stay chilled; frozen non-meals keep their own types
+    ("Poulet tikka masala et riz", "Marie", ["en:meals", "en:chicken-dishes"], "Plat cuisiné de volaille"),
+    ("Lasagnes bolognaise", "Garbit", ["en:meals", "en:prepared-lasagne"], "Lasagnes à la viande"),
+    ("Pizza 4 fromages surgelée", "Buitoni", ["en:frozen-foods", "en:meals", "en:pizzas"], "Pizza surgelée fine ou épaisse"),
+    ("Petits pois extra fins surgelés", "Picard", ["en:frozen-foods"], "Petits pois surgelés"),
+    ("Bouchées de poulet tikka", "Picard", ["en:frozen-foods", "en:poultries"], "Bouchées, nems et beignets surgelés"),
+    ("Nuggets de poulet", "Findus", ["en:frozen-foods", "en:meals"], "Nuggets de poulet surgelés"),
+    ("Glace vanille", "Picard", ["en:frozen-foods", "en:ice-creams"], "Glace vanille"),
+    ("Sauce à la Thaïlandaise Curry Coco", "Picard", ["en:meals"], None),                       # a frozen-only brand's sauce is a sauce
+    ("Aiguillettes de poulet aux épices tandoori", "Picard", ["en:meals", "en:frozen-ready-made-meals"], None),   # pieces of meat, not a dish
+    ("Parmentier de boeuf Charolais", "Picard", ["en:meals", "en:frozen-ready-made-meals"], "Lasagnes, pâtes, gratins et hachis surgelés"),   # a dish form beats the meat word
+    ("Filet de Poulet", "Picard", ["en:meals", "en:frozen-ready-made-meals"], None),                    # a plain piece of meat is not a dish
+    ("Filet de colin sauce citron et riz", "Picard", ["en:meals", "en:frozen-ready-made-meals"], "Plat surgelé de poisson ou fruits de mer"),
+    ("6 Samosas au Poulet Tika", "Déli's World", ["en:meals", "en:frozen-ready-made-meals"], None),
+    ("2 Galettes Jambon Fromage", "Tipiak", ["en:meals", "en:frozen-ready-made-meals"], None),
+    ("Crousti Moelleuse Originale Bolognaise", "Marie", ["en:meals", "en:frozen-ready-made-meals"], None),   # stuffed snacks are not dishes
+    ("Minut'pocket bolognaise", "Carrefour", ["en:meals", "en:frozen-ready-made-meals"], None),
+    # real Open Food Facts records: the bare "frozen-foods" tag sits on canned and chilled products, so it proves nothing
+    ("Cassoulet de Toulouse", "Raynal & Roquelaure", ["en:canned-foods", "en:frozen-foods", "en:meals", "en:meals-with-meat", "en:canned-meals", "en:cassoulets"], "Cassoulet en conserve"),
+    ("Coleslaw", "DÉLI' SALADES", ["en:snacks", "en:appetizers", "en:frozen-foods", "en:meals", "en:coleslaw"], None),
+])
+def test_frozen_ready_meals_are_their_own_category(name, brand, tags, expected):
+    r = taxo1000.classify(name, None, brand, tags)
+    got = (r.get("primary") or {}).get("name")
+    if expected is None:
+        assert r.get("category") != "C_22_SURGELES_PLATS_CUISINES"
+    else:
+        assert got == expected
+
+
+def test_frozen_meal_types_are_siblings_of_each_other_only():
+    from app import alt_gates
+    nodes = taxorules.load()["nodes"]
+    ids = {n["name_fr"]: k for k, n in nodes.items() if n["level"] == 3 and n["parent_id"] == "C_22_SURGELES_PLATS_CUISINES"}
+    assert len(ids) == 5
+    sib = alt_gates.siblings_of([ids["Plat surgelé de viande ou volaille en sauce"]])
+    assert set(ids.values()) - {ids["Plat surgelé de viande ou volaille en sauce"]} <= set(sib)
+    assert all(nodes[x]["parent_id"] == "C_22_SURGELES_PLATS_CUISINES" for x in sib)   # never a chilled meal, rice or a sauce
+
+
+def test_frozen_meal_searches_only_its_own_group():
+    r = taxo1000.classify("Poulet Tikka et riz basmati", None, "Picard", ["en:meals", "en:frozen-ready-made-meals"])
+    assert r["groups"] == ["SG_22_SURGELES_PLATS_CUISINES"]      # no rice, no chilled deli meal as a retrieval hint
+    assert len(r["types"]) == 1
