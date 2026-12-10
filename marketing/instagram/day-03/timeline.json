@@ -1,0 +1,12 @@
+{
+  "clips": ["raw/1-panier.mov", "raw/2-produit1.mov", "raw/3-produit2.mov", "raw/4-produit3.mov", "raw/5-question.mov"],
+  "captions": [
+    {"t0": 0.0, "t1": 2.5, "text": "J'ai rescanné *mon panier.*"},
+    {"t0": 2.5, "t1": 6.0, "text": "{PRODUIT_1} : alternative à *{ECART_1} au kilo*"},
+    {"t0": 6.0, "t1": 9.5, "text": "{PRODUIT_2} : alternative à *{ECART_2} au kilo*"},
+    {"t0": 9.5, "t1": 13.0, "text": "{PRODUIT_3} : alternative à *{ECART_3} au kilo*"},
+    {"t0": 13.0, "t1": 16.0, "text": "Et vous, vous scannez quoi ?"}
+  ],
+  "endcard": true,
+  "out": "reel-day03.mp4"
+}

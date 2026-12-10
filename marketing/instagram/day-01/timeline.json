@@ -1,0 +1,11 @@
+{
+  "clips": ["raw/1-hook.mov", "raw/2-scan-petit.mov", "raw/3-scan-grand.mov", "raw/4-verdict.mov"],
+  "captions": [
+    {"t0": 0.0, "t1": 2.2, "text": "Le grand format est-il *vraiment* moins cher ?"},
+    {"t0": 2.2, "t1": 5.0, "text": "Petit format : *{PRIX_PETIT} € / kg*"},
+    {"t0": 5.0, "t1": 8.0, "text": "Grand format : *{PRIX_GRAND} € / kg*"},
+    {"t0": 8.0, "t1": 11.5, "text": "{VERDICT}"}
+  ],
+  "endcard": true,
+  "out": "reel-day01.mp4"
+}
