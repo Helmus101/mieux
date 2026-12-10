@@ -8,6 +8,7 @@ from datetime import timedelta
 from typing import Any, Dict, Optional
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException, Request
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from sqlalchemy import func
 from sqlalchemy.orm import Session
@@ -109,6 +110,38 @@ def newsletter_list(request: Request, x_admin_key: Optional[str] = Header(None),
         raise HTTPException(404, "Not found")
     rows = s.query(db.Subscriber).order_by(db.Subscriber.consent_at.desc()).all()
     return {"count": len(rows), "subscribers": [{"email": r.email, "lang": r.lang, "country": r.country, "at": r.consent_at.isoformat() if r.consent_at else None, "unsubscribe_token": _unsub_token(r.email)} for r in rows]}
+
+
+@router.get("/v1/admin/aggregate-totals")
+@limiter.limit("10/minute")
+def aggregate_totals(request: Request, x_admin_key: Optional[str] = Header(None)):
+    """Aggregate event counters, not unique people; requires the existing admin key."""
+    if not admin_ok(x_admin_key):
+        raise HTTPException(404, "Not found", headers={"Cache-Control": "no-store"})
+    try:
+        totals = supabase_sync.read_aggregate_totals()
+    except Exception:  # Do not reveal credentials, upstream details or partial counts.
+        raise HTTPException(503, "Aggregate totals unavailable", headers={"Cache-Control": "no-store"}) from None
+    return JSONResponse({
+        "onboarding_presses": totals["onboarding_total"],
+        "scans": totals["scan_total"],
+        "note": "Aggregate event counts, not unique users. Onboarding counts Get started presses.",
+    }, headers={"Cache-Control": "no-store"})
+
+
+@router.get("/v1/admin/scan-counts")
+@limiter.limit("10/minute")
+def scan_counts(request: Request, limit: int = 100, x_admin_key: Optional[str] = Header(None)):
+    """Scans per person, most active first. `person` is a salted hash of the session id (see supabase_sync module
+    docstring): it is stable across scans but cannot be turned back into a session id or device."""
+    if not admin_ok(x_admin_key):
+        raise HTTPException(404, "Not found", headers={"Cache-Control": "no-store"})
+    try:
+        rows = supabase_sync.read_scan_counts(limit)
+    except Exception:
+        raise HTTPException(503, "Scan counts unavailable", headers={"Cache-Control": "no-store"}) from None
+    return JSONResponse({"people": rows, "note": "person is a salted hash of the session id, not the id itself."},
+                         headers={"Cache-Control": "no-store"})
 
 
 @router.get("/v1/people")

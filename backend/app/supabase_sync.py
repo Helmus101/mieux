@@ -35,6 +35,19 @@ Onboarding total: the same kind of single row, +1 each time someone presses "Get
     -- the total:  select total from onboarding_total;
 
 Removing an address on unsubscribe needs SUPABASE_SECRET_KEY (server only); with the publishable key alone the address stays in Supabase and must be deleted from the dashboard.
+
+Scans per person: one row per scan, but never the real session id (AGENTS.md: session ids stay private, no
+third-party request carries one). `person` is a one-way salted hash of the session id (HMAC-SHA256 with USAGE_SALT,
+same construction as `app.main._person`); nobody downstream, including Supabase, can turn it back into a session id
+or a device. The publishable key may only insert; counting rows per hash needs SUPABASE_SECRET_KEY, done with a view
+so no aggregate function has to be exposed to anon:
+
+    create table if not exists scan_log (id bigint generated always as identity primary key, person text not null, created_at timestamptz default now());
+    create index if not exists scan_log_person_idx on scan_log (person);
+    alter table scan_log enable row level security;
+    create policy "anyone can log a scan" on scan_log for insert to anon with check (true);
+    create or replace view scan_counts as select person, count(*) as scans, min(created_at) as first_scan, max(created_at) as last_scan from scan_log group by person;
+    -- per person:  select * from scan_counts order by scans desc limit 50;
 """
 import json
 import logging
@@ -104,6 +117,35 @@ def delete_subscriber(email: str, transport=None) -> bool:
         return False
 
 
+def read_aggregate_totals():
+    """Read the two singleton counters with a server-only secret, never the publishable key.
+
+    Older installations called the scan column ``scans``; newer ones call it ``total``.
+    Missing, ambiguous or malformed rows are errors, not zero counts.
+    """
+    base = os.environ.get("SUPABASE_URL", "").rstrip("/")
+    key = os.environ.get("SUPABASE_SECRET_KEY")
+    if not base or not key:
+        raise RuntimeError("Supabase aggregate reads are not configured")
+
+    headers = {"apikey": key, "Accept": "application/json"}
+    if key.startswith("eyJ"):
+        headers["Authorization"] = f"Bearer {key}"
+
+    totals = {}
+    for table, columns in (("onboarding_total", ("total",)), ("scan_total", ("total", "scans"))):
+        req = urllib.request.Request(f"{base}/rest/v1/{table}?select=*&limit=2", headers=headers, method="GET")
+        with urllib.request.urlopen(req, timeout=8) as response:
+            rows = json.loads(response.read(65537))
+        if not isinstance(rows, list) or len(rows) != 1 or not isinstance(rows[0], dict):
+            raise ValueError("Expected one aggregate row")
+        found = [rows[0][column] for column in columns if column in rows[0]]
+        if len(found) != 1 or type(found[0]) is not int or found[0] < 0:
+            raise ValueError("Invalid aggregate count")
+        totals[table] = found[0]
+    return totals
+
+
 def push_scan(transport=None) -> bool:
     """Adds 1 to the single scan total in Supabase. Nothing about the product or the person is sent."""
     if not enabled():
@@ -114,6 +156,38 @@ def push_scan(transport=None) -> bool:
     except Exception as e:  # noqa: BLE001 - best effort, never slows or breaks a scan
         log.warning("supabase scan count failed: %s", type(e).__name__)
         return False
+
+
+def push_scan_person(person: str, transport=None) -> bool:
+    """Logs one scan under a salted hash of the session id (see module docstring), never the id itself."""
+    if not enabled() or not person:
+        return False
+    try:
+        _call("POST", "scan_log", {"person": person}, prefer="return=minimal", transport=transport)
+        return True
+    except Exception as e:  # noqa: BLE001 - best effort, never slows or breaks a scan
+        log.warning("supabase per-person scan log failed: %s", type(e).__name__)
+        return False
+
+
+def read_scan_counts(limit: int = 100):
+    """Scans per hashed person, most active first; server-only secret, never the publishable key."""
+    base = os.environ.get("SUPABASE_URL", "").rstrip("/")
+    key = os.environ.get("SUPABASE_SECRET_KEY")
+    if not base or not key:
+        raise RuntimeError("Supabase aggregate reads are not configured")
+    headers = {"apikey": key, "Accept": "application/json"}
+    if key.startswith("eyJ"):
+        headers["Authorization"] = f"Bearer {key}"
+    limit = max(1, min(500, limit))
+    req = urllib.request.Request(
+        f"{base}/rest/v1/scan_counts?select=person,scans,first_scan,last_scan&order=scans.desc&limit={limit}",
+        headers=headers, method="GET")
+    with urllib.request.urlopen(req, timeout=8) as response:
+        rows = json.loads(response.read(1_000_000))
+    if not isinstance(rows, list):
+        raise ValueError("Expected a list of rows")
+    return rows
 
 
 def push_onboarding(transport=None) -> bool:

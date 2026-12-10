@@ -498,16 +498,22 @@ def _visitor(request: Request) -> str:
     return hashlib.sha256(f"{date.today().isoformat()}|{ip}|{ua}|{salt}".encode()).hexdigest()[:32]
 
 
+def _person_hash(sid: str) -> str:
+    """One-way salted hash of a session id, so a person can be counted or logged (locally or at Supabase) without
+    ever sending or storing the session id itself."""
+    salt = os.getenv("USAGE_SALT") or os.getenv("JWT_SECRET_KEY")
+    if not salt:
+        raise RuntimeError("USAGE_SALT or JWT_SECRET_KEY environment variable must be set")
+    return hashlib.sha256(f"person|{sid}|{salt}".encode()).hexdigest()[:32]
+
+
 def _person(request: Request) -> Optional[str]:
     """Stable anonymous id, so distinct people can be counted across days. It is a hash of the id the browser already
     keeps to store scans — never the id itself, never an IP — and it is absent until that id exists."""
     sid = (request.headers.get("x-session-id") or "").strip()
     if len(sid) < 8:
         return None
-    salt = os.getenv("USAGE_SALT") or os.getenv("JWT_SECRET_KEY")
-    if not salt:
-        raise RuntimeError("USAGE_SALT or JWT_SECRET_KEY environment variable must be set")
-    return hashlib.sha256(f"person|{sid}|{salt}".encode()).hexdigest()[:32]
+    return _person_hash(sid)
 
 
 def _referrer(request: Request) -> str:
@@ -1350,6 +1356,7 @@ def add_scan(request: Request, body: Dict[str, str], bg: BackgroundTasks, uid: s
     logger.info({"event": "scan_added", "barcode": body.get("barcode"), "user_id": uid})
     p = load_product(s, body["barcode"])
     bg.add_task(supabase_sync.push_scan)   # +1 on the single total in Supabase: no product, no user
+    bg.add_task(supabase_sync.push_scan_person, _person_hash(uid))  # one row under a salted hash, never the session id
     if not is_account(s, uid):  # a signed-in account stores nothing here: its scan total lives in Supabase
         s.add(db.Scan(user_id=uid, product_id=p["id"]))
         s.commit()
