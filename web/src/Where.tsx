@@ -27,7 +27,8 @@ export default function Where({ barcode, liquid }: { barcode: string; liquid?: b
   const all = false;
   const [view, setView] = useState<'list' | 'map'>('list'), [ref, setRef] = useState<{ lat: number; lon: number } | null>(null), [more, setMore] = useState(false), [msg, setMsg] = useState(''), [busy, setBusy] = useState(false);
   const hasHome = home?.lat != null;
-  const pins: Pin[] = (res?.retailers ?? []).flatMap((x: any) => (x.stores ?? []).filter((st: any) => st?.lat != null && st?.lon != null).map((st: any, i: number) => ({ key: `${x.chain_id}-${i}`, chain_id: x.chain_id, chain: x.chain, lat: st.lat, lon: st.lon, address: st.address, name: st.name, distance_m: st.distance_m ?? (i === 0 ? x.nearest_store?.distance_m : null) })));
+  // The map shows the 5 closest branches overall (any chain that lists the product), not one per chain; the server already sends up to 3 branches per chain.
+  const pins: Pin[] = (res?.retailers ?? []).flatMap((x: any) => (x.stores ?? []).filter((st: any) => st?.lat != null && st?.lon != null && st?.distance_m != null).map((st: any, i: number) => ({ key: `${x.chain_id}-${i}`, chain_id: x.chain_id, chain: x.chain, lat: st.lat, lon: st.lon, address: st.address, name: st.name, distance_m: st.distance_m as number }))).sort((a: Pin, b: Pin) => (a.distance_m as number) - (b.distance_m as number)).slice(0, 5);
   const run = async (here: boolean, everyChain: boolean) => {
     setBusy(true); setMsg('');
     // the reference point is always where you are now; your home is only the fallback when the position is refused or unavailable (or when you pick "Domicile")
