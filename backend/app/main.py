@@ -785,7 +785,7 @@ def web_prices(request: Request, body: WebPricesReq, uid: str = Depends(user), s
 
 @app.get("/v1/products/{barcode}")
 def product(barcode: str, approximate: bool = False, strict: bool = True, uid: str = Depends(user), s: Session = Depends(get_db), lang: str = Depends(lang_of)):
-    logger.info({"event": "product_lookup", "barcode": barcode, "user_id": uid})
+    logger.info({"event": "product_lookup", "barcode": barcode, "person": _person_hash(uid)})
     p = with_user_data(s, uid, load_product(s, barcode), strict)
     pr = prefs_of(s, uid)
     context = _price_context(s, uid, p, lang, approximate)
@@ -1353,7 +1353,7 @@ def search(q: str, uid: str = Depends(user)):
 @app.post("/v1/scans")
 @limiter.limit("30/minute")
 def add_scan(request: Request, body: Dict[str, str], bg: BackgroundTasks, uid: str = Depends(user), s: Session = Depends(get_db)):
-    logger.info({"event": "scan_added", "barcode": body.get("barcode"), "user_id": uid})
+    logger.info({"event": "scan_added", "barcode": body.get("barcode"), "person": _person_hash(uid)})  # never the raw session id in logs
     p = load_product(s, body["barcode"])
     bg.add_task(supabase_sync.push_scan)   # +1 on the single total in Supabase: no product, no user
     bg.add_task(supabase_sync.push_scan_person, _person_hash(uid))  # one row under a salted hash, never the session id

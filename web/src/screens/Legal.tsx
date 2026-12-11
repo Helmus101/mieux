@@ -14,7 +14,8 @@ const pages: Record<string, { title: string; body: JSX.Element }> = {
         <h2>Ce qui est envoyé à nos serveurs</h2>
         <ul>
           <li>Un identifiant de session anonyme généré aléatoirement, qui n'est lié à aucune identité.</li>
-          <li>Les codes-barres que vous consultez, pour retrouver le produit, ses alternatives et ses prix.</li>
+          <li>Les codes-barres que vous consultez, pour retrouver le produit, ses alternatives et ses prix. Les produits que vous scannez sont aussi enregistrés sur notre serveur sous votre identifiant de session, pour votre historique.</li>
+          <li>Un compte du nombre de scans, copié chez Supabase sous une empreinte chiffrée (hachage salé) de cet identifiant : ni l'identifiant lui-même, ni les produits scannés.</li>
           <li>Votre régime et vos allergies, uniquement pour filtrer les alternatives ; ils ne sont pas conservés.</li>
           <li>Votre position approximative, seulement si vous la partagez, pour classer les magasins par distance ; elle n'est pas enregistrée.</li>
           <li>Un compteur de visites anonyme (un identifiant aléatoire dans un cookie, voir ci-dessous, haché côté serveur) et les erreurs techniques de l'application.</li>
@@ -22,7 +23,7 @@ const pages: Record<string, { title: string; body: JSX.Element }> = {
           <li>Votre adresse IP, traitée par nos hébergeurs et utilisée pour limiter les abus.</li>
         </ul>
         <h2>Services tiers</h2>
-        <p>Open Food Facts et Open Prices (données produits et prix), OpenStreetMap / Nominatim et l'API Adresse (data.gouv.fr) pour situer une adresse ou un magasin, Supabase (copie sécurisée des adresses e-mail de la liste de nouveautés), des services de recherche et d'IA pour estimer un prix en ligne (seul le nom du produit leur est transmis, jamais votre profil), Vercel (site) et Fly.io (serveur) comme hébergeurs.</p>
+        <p>Open Food Facts et Open Prices (données produits et prix), OpenStreetMap / Nominatim et l'API Adresse (data.gouv.fr) pour situer une adresse ou un magasin, Supabase (copie sécurisée des adresses e-mail de la liste de nouveautés et des comptes de scans), des services de recherche et d'IA pour estimer un prix en ligne (seul le nom du produit leur est transmis, jamais votre profil), Vercel (site) et Fly.io (serveur) comme hébergeurs.</p>
         <h2>Vos droits</h2>
         <p>Les données de santé que vous saisissez (allergies, régime) restent sur votre appareil. Vous pouvez les exporter ou les supprimer à tout moment dans Profil. Pour toute demande (accès, effacement, opposition) sur les données de notre serveur, ou pour une réclamation, écrivez à <a href={`mailto:${CONTACT}`}>{CONTACT}</a>. Vous pouvez aussi saisir la CNIL (cnil.fr).</p>
         <h2>Cookies</h2>

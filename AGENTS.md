@@ -106,6 +106,10 @@ Route modules live in `app/routes/` as `APIRouter`s and import from `deps`, neve
 is the first; move more groups the same way when their helpers can come along. Why: `main.py` had grown to ~2,700 lines.
 Scaling knobs (env): `THREADPOOL_SIZE` (80), `DB_POOL_SIZE` (10), `DB_MAX_OVERFLOW` (20).
 
+### Private aggregate counters (2026-12-10)
+
+`GET /v1/admin/aggregate-totals` requires the existing `ADMIN_KEY` via `X-Admin-Key`; keep it and `SUPABASE_SECRET_KEY` only in server environment variables, alongside `SUPABASE_URL`. The server reads the singleton `onboarding_total` and `scan_total` rows using the secret (never the publishable key), without changing the database or its RLS. It returns onboarding button presses and scans as aggregate event counts, **not unique users**; counters are best-effort and may miss events. A missing secret, upstream failure, missing/ambiguous row or invalid count returns 503, not a misleading zero or partial result. The older `scan_total.scans` and newer `scan_total.total` schemas are supported separately; a row with both is rejected as ambiguous. Responses must not be cached. This separates private reads from the anonymous write-only counter functions; never ship the secret to the browser. Tests use a mock Supabase and do not verify the live database schema or policies.
+
 ### Frozen ready meals are their own category (D_22 > "Plats cuisinés surgelés")
 
 `taxorules.frozen_meal()` runs before the ordinary rules: a product that is **frozen** (OFF tag containing `frozen`, "surgelé/congelé/frozen" in the name, or a

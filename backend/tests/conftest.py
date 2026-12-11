@@ -1,3 +1,11 @@
+import os
+
+# Before any test file imports app.main: real env vars beat backend/.env, so no test can write to the developer's
+# foodiq.db (some files import main without setting this, and the suite then wrote to it) or to the live Supabase.
+os.environ["DATABASE_URL"] = "sqlite:///:memory:"
+for _k in ("SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY", "SUPABASE_SECRET_KEY"):
+    os.environ[_k] = ""
+
 collect_ignore = ["load_test.py"]
 
 
