@@ -56,7 +56,7 @@ def main(timeline_path):
 
     last, k = "vc", n
     for j, cap in enumerate(tl.get("captions", [])):
-        png = caption_png(cap["text"], os.path.join(tmp, f"cap{j}.png"), y_center=cap.get("y", 0.70))
+        png = caption_png(cap["text"], os.path.join(tmp, f"cap{j}.png"), y_center=cap.get("y", 0.70), size=cap.get("size", 68))
         args += ["-i", png]
         chains.append(f"[{last}][{k}:v]overlay=0:0:enable='between(t,{cap['t0']},{cap['t1']})'[o{j}]")
         last, k = f"o{j}", k + 1

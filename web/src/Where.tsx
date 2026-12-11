@@ -11,6 +11,8 @@ import { ChainLogo, Muted, Row, Segmented, haptic } from './ui';
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const RADIUS = 5; // only branches within 5 km
 const sizeLabel = (q: { amount: number; unit: string }) => (q.amount >= 1000 ? `${Math.round(q.amount / 100) / 10} ${q.unit === 'ml' ? 'L' : 'kg'}`.replace('.', ',') : `${Math.round(q.amount)} ${q.unit}`);
+/** OpenStreetMap embed centred on one branch (no key, no library). It is only inserted when the user taps, so no position leaves the app before that. */
+const mapSrc = (lat: number, lon: number) => { const d = 0.006; return `https://www.openstreetmap.org/export/embed.html?bbox=${lon - d},${lat - d},${lon + d},${lat + d}&layer=mapnik&marker=${lat},${lon}`; };
 const dist = (m: number) => (m < 1000 ? `${m} m` : `${(m / 1000).toFixed(1).replace('.', ',')} km`);
 
 /** Where to buy: the chains that list the product, each with its nearest branches. Chain discovery and branch location are separate on the server.
@@ -24,7 +26,7 @@ export default function Where({ barcode, liquid }: { barcode: string; liquid?: b
   const mine = (useProfile((st) => st.chains) ?? []).filter((id) => chainsFor(country).some((c) => c.id === id));
   const [res, setRes] = useState<any | null>(null), [useHere, setUseHere] = useState(false);
   const all = false;
-  const [more, setMore] = useState(false), [msg, setMsg] = useState(''), [busy, setBusy] = useState(false);
+  const [openMap, setOpenMap] = useState<string | null>(null), [more, setMore] = useState(false), [msg, setMsg] = useState(''), [busy, setBusy] = useState(false);
   const hasHome = home?.lat != null;
   const run = async (here: boolean, everyChain: boolean) => {
     setBusy(true); setMsg('');
@@ -54,6 +56,7 @@ export default function Where({ barcode, liquid }: { barcode: string; liquid?: b
             <div className="wmain">
               <b>{x.chain}</b>
               {st ? ((st.address || (st.name && st.name !== x.chain ? st.name : '')) ? <span className="mut sm">{st.address || st.name}</span> : null) : <span className="mut sm">{t('where.farOrUnknown', { r: RADIUS })}</span>}
+              {st && <button className="linkbtn wroute" aria-expanded={openMap === x.chain_id} onClick={() => { haptic('tap'); setOpenMap(openMap === x.chain_id ? null : x.chain_id); }}>{openMap === x.chain_id ? t('where.mapHide') : t('where.showMap')}</button>}
               {st && <a className="wroute" target="_blank" rel="noreferrer" href={directionsUrl({ lat: st.lat, lon: st.lon, name: st.name, address: st.address })}>{t('where.route')}</a>}
             </div>
             <div className="wside">
@@ -61,6 +64,11 @@ export default function Where({ barcode, liquid }: { barcode: string; liquid?: b
               {x.price_per100_cents != null && <span className="mut sm">{formatCents(Math.round(x.price_per100_cents * 10))}{liquid ? '/L' : '/kg'}</span>}
               {x.pack_cents != null && res.size?.amount && <span className="mut sm">{formatCents(x.pack_cents)} · {sizeLabel(res.size)}</span>}
             </div>
+            {st && openMap === x.chain_id && (
+              <div className="wmap">
+                <iframe title={`${x.chain} : ${t('where.showMap')}`} src={mapSrc(st.lat, st.lon)} loading="lazy" referrerPolicy="no-referrer" />
+                <span className="mut sm">{t('where.mapCredit')}</span>
+              </div>)}
           </div>);
       })}
       {res && res.retailers.length > 3 && <button className="linkbtn wmore" onClick={() => { haptic('tap'); setMore(!more); }}>{more ? t('where.fewer') : t('where.moreChains', { n: res.retailers.length - 3 })}</button>}

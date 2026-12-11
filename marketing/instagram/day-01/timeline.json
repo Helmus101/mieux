@@ -1,10 +1,45 @@
 {
-  "clips": ["raw/1-hook.mov", "raw/2-scan-petit.mov", "raw/3-scan-grand.mov", "raw/4-verdict.mov"],
+  "clips": [
+    "raw/phone.mp4"
+  ],
   "captions": [
-    {"t0": 0.0, "t1": 2.2, "text": "Le grand format est-il *vraiment* moins cher ?"},
-    {"t0": 2.2, "t1": 5.0, "text": "Petit format : *{PRIX_PETIT} € / kg*"},
-    {"t0": 5.0, "t1": 8.0, "text": "Grand format : *{PRIX_GRAND} € / kg*"},
-    {"t0": 8.0, "t1": 11.5, "text": "{VERDICT}"}
+    {
+      "t0": 0.0,
+      "t1": 8.84,
+      "text": "Prix relevés par Mieux le 11/12/2026",
+      "y": 0.043,
+      "size": 32
+    },
+    {
+      "t0": 0.0,
+      "t1": 2.0,
+      "text": "Sardines à *26,78 € / kg*…",
+      "y": 0.115
+    },
+    {
+      "t0": 2.0,
+      "t1": 3.8,
+      "text": "Qualité *82*, valeur *42* sur 100",
+      "y": 0.115
+    },
+    {
+      "t0": 3.8,
+      "t1": 4.84,
+      "text": "Moins cher dans le *même rayon* ?",
+      "y": 0.115
+    },
+    {
+      "t0": 4.84,
+      "t1": 6.44,
+      "text": "Des sardines à *6,48 € / kg*",
+      "y": 0.115
+    },
+    {
+      "t0": 6.44,
+      "t1": 8.84,
+      "text": "Mode petit budget : *−20,30 € / kg*",
+      "y": 0.115
+    }
   ],
   "endcard": true,
   "out": "reel-day01.mp4"
