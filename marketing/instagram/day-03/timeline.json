@@ -1,44 +1,43 @@
 {
   "clips": [
-    "raw/phone.mp4"
+    "raw/phone_dark.mp4",
+    "raw/scoreboard.mp4"
   ],
   "captions": [
     {
       "t0": 0,
-      "t1": 6.28,
+      "t1": 5.7,
       "text": "Données Mieux du 12/12/2026 · prix de départ estimé",
-      "y": 0.043,
+      "style": "note",
+      "y": 0.915,
       "size": 30,
       "pop": false
     },
     {
       "t0": 0,
-      "t1": 2.2,
-      "text": "Ce houmous contient *un additif à risque*",
-      "y": 0.12,
-      "size": 76,
+      "t1": 1.63,
+      "text": "Ce houmous a\n*un additif à risque*",
+      "style": "verdict",
+      "size": 84,
       "pop": false
     },
     {
-      "t0": 2.2,
-      "t1": 3.6,
+      "t0": 1.63,
+      "t1": 3.03,
       "text": "*16,61 € / kg* (estimé), valeur *32*",
-      "y": 0.12,
-      "size": 68
+      "style": "verdict"
     },
     {
-      "t0": 3.6,
-      "t1": 5.0,
-      "text": "Même rayon : *10,15 € / kg*",
-      "y": 0.12,
-      "size": 72
+      "t0": 3.03,
+      "t1": 4.43,
+      "text": "Même rayon : *10,15 € / kg*",
+      "style": "verdict"
     },
     {
-      "t0": 5.0,
-      "t1": 6.28,
+      "t0": 4.43,
+      "t1": 5.7,
       "text": "Qualité *76* au lieu de *49*",
-      "y": 0.12,
-      "size": 72
+      "style": "verdict"
     }
   ],
   "endcard": true,

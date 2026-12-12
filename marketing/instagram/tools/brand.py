@@ -134,3 +134,49 @@ def caption_png(text, out, W=1080, H=1920, y_center=0.70, size=68):
             on = not on
     img.save(out)
     return out
+
+
+# ---------------- "Verdict" style (day 3): dark canvas, plain bold type, orange highlights, no pills ----------------
+DARK = (12, 30, 23)
+
+
+def dark_bg(W=1080, H=1920):
+    """Deep green gradient with a soft glow behind the phone."""
+    img = Image.new("RGB", (W, H), DARK)
+    px = img.load()
+    for y in range(H):
+        t = y / H
+        c = (int(12 + 22 * t), int(30 + 50 * t), int(23 + 38 * t))
+        for x in range(W):
+            px[x, y] = c
+    glow = Image.new("RGB", (W, H), (0, 0, 0))
+    ImageDraw.Draw(glow).ellipse([W * 0.05, H * 0.28, W * 0.95, H * 0.80], fill=(20, 70, 50))
+    from PIL import ImageFilter
+    glow = glow.filter(ImageFilter.GaussianBlur(160))
+    from PIL import ImageChops
+    return ImageChops.add(img, glow)
+
+
+def caption_verdict_png(text, out, W=1080, H=1920, y_center=0.115, size=88, note=False):
+    """Plain white caption with a dark outline; *starred* words in orange. note=True: small muted line instead."""
+    img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    f = F(size, 900 if not note else 700, 100)
+    lines = wrap(d, text, f, W - 120)
+    step = int(size * 1.1)
+    y = int(H * y_center) - step * len(lines) // 2
+    for i, line in enumerate(lines):
+        plain = line.replace("*", "")
+        w = d.textlength(plain, font=f)
+        cx, ly = (W - w) / 2, y + i * step
+        on, parts = False, line.split("*")
+        for part in parts:
+            col = (ORANGE if on else WHITE) if not note else (190, 205, 196)
+            if not note:
+                for dx, dy in ((-4, 4), (4, 4), (0, 6), (-3, 0), (3, 0)):
+                    d.text((cx + dx, ly + dy), part, font=f, fill=(0, 0, 0, 170))
+            d.text((cx, ly), part, font=f, fill=col)
+            cx += d.textlength(part, font=f)
+            on = not on
+    img.save(out)
+    return out

@@ -3,15 +3,17 @@
 **Prêt à publier.** Montage fait à partir de votre enregistrement d'écran du 12/12/2026 (`raw/screenrec.mp4`), un vrai scan. 
 
 ## Ce que montre le reel (tout est lu à l'écran de l'app)
-Ouverture « à froid » : l'accroche est à l'image dès la 1re seconde, avant même le scan.
+Style propre à ce reel (différent du Jour 1) : fond vert sombre, l'app en gros plan, sous-titres blancs avec accents orange, et une carte « 49 → 76 » en conclusion. Ouverture « à froid » : l'accroche est à l'image dès la 1re image.
 | Temps | Écran | Sous-titre |
 |---|---|---|
-| 0–2,2 s | Fiche du houmous, ligne « Additif à risque · E202 » (puis le scan) | « Ce houmous contient un additif à risque » |
-| 2,2–3,6 s | Prix et valeur | « 16,61 € / kg (estimé), valeur 32 » |
-| 3,6–5,0 s | Alternatives, petit budget : houmous vu chez Monoprix | « Même rayon : 10,15 € / kg » |
-| 5,0–6,3 s | Même écran | « Qualité 76 au lieu de 49 » |
+| 0–1,6 s | Fiche du houmous (scores 49 et 32, « Additif à risque · E202 »), puis flash du scan | « Ce houmous a un additif à risque » |
+| 1,6–3,0 s | Prix et valeur | « 16,61 € / kg (estimé), valeur 32 » |
+| 3,0–4,4 s | Alternatives, petit budget : houmous vu chez Monoprix | « Même rayon : 10,15 € / kg » |
+| 4,4–5,8 s | Même écran | « Qualité 76 au lieu de 49 » |
+| 5,8–8,2 s | Carte de conclusion : scanné 49 / trouvé 76, 16,61 € (estimé) / 10,15 € | « Même rayon. » |
 
-Les sous-titres entrent en glissant (fondu de 0,14 s). Durée 8,8 s : 6,4 s d'écran + carte de fin.
+Bandeau « Données Mieux du 12/12/2026 · prix de départ estimé » pendant tout l'écran. Les sous-titres entrent en glissant (fondu de 0,14 s). Durée 10,6 s : 8,2 s + carte de fin.
+Refaire le montage : `tools/phone_crop.py` (cadrage serré), `tools/render_scoreboard.py` (carte de conclusion), `tools/compose.py day-03/timeline.json`.
 
 ## À savoir avant de publier
 - **Le prix de départ (16,61 €/kg) est un prix estimé**, l'app l'écrit (« Prix estimé : 2,99 € le paquet »). Le reel le dit dans le bandeau du haut pendant toute la vidéo et dans le sous-titre du prix. L'écart « −6,46 €/kg » visible à l'écran est calculé à partir de cette estimation : on ne le répète pas dans les sous-titres ni dans la légende comme une économie certaine.

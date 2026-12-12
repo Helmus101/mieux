@@ -13,7 +13,7 @@ import subprocess
 import sys
 import tempfile
 import imageio_ffmpeg
-from brand import HERE, caption_png
+from brand import HERE, caption_png, caption_verdict_png
 
 FF = imageio_ffmpeg.get_ffmpeg_exe()
 
@@ -57,7 +57,10 @@ def main(timeline_path):
     last, k = "vc", n
     total = sum(duration(c) for c in clips)
     for j, cap in enumerate(tl.get("captions", [])):
-        png = caption_png(cap["text"], os.path.join(tmp, f"cap{j}.png"), y_center=cap.get("y", 0.70), size=cap.get("size", 68))
+        if cap.get("style") in ("verdict", "note"):
+            png = caption_verdict_png(cap["text"], os.path.join(tmp, f"cap{j}.png"), y_center=cap.get("y", 0.115), size=cap.get("size", 88), note=cap["style"] == "note")
+        else:
+            png = caption_png(cap["text"], os.path.join(tmp, f"cap{j}.png"), y_center=cap.get("y", 0.70), size=cap.get("size", 68))
         args += ["-loop", "1", "-t", f"{total:.2f}", "-i", png]
         t0, t1, d = cap["t0"], cap["t1"], 0.14
         if cap.get("pop", True) and t0 > 0.05 or cap.get("pop") is True:
