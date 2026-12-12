@@ -40,7 +40,7 @@ def main(src, out, *segs):
     n = len(segs)
     fc = ";".join(parts) + ";" + "".join(f"[s{i}]" for i in range(n)) + f"concat=n={n}:v=1:a=0,scale={PW}:{PH}:flags=lanczos,format=yuva420p[p];"
     fc += "[1:v]format=gray[m];[p][m]alphamerge[pa];[2:v][pa]overlay=%d:%d:shortest=1,format=yuv420p[v]" % (X, Y)
-    subprocess.run([FF, "-y", "-loglevel", "error", "-i", src, "-loop", "1", "-i", f"{tmp}/mask.png", "-loop", "1", "-i", f"{tmp}/bg.png",
+    subprocess.run([FF, "-y", "-loglevel", "error", "-i", src, "-framerate", "30", "-loop", "1", "-i", f"{tmp}/mask.png", "-framerate", "30", "-loop", "1", "-i", f"{tmp}/bg.png",
                     "-filter_complex", fc, "-map", "[v]", "-t", f"{total:.3f}", "-an", "-c:v", "libx264", "-preset", "medium", "-crf", "17", out], check=True)
     print(out, f"{total:.2f}s")
 

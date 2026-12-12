@@ -1,6 +1,6 @@
 {
   "clips": [
-    "raw/phone_dark.mp4",
+    "raw/phone_fx.mp4",
     "raw/scoreboard.mp4"
   ],
   "captions": [
@@ -9,14 +9,14 @@
       "t1": 5.7,
       "text": "Données Mieux du 12/12/2026 · prix de départ estimé",
       "style": "note",
-      "y": 0.915,
+      "y": 0.026,
       "size": 30,
       "pop": false
     },
     {
       "t0": 0,
       "t1": 1.63,
-      "text": "Ce houmous a\n*un additif à risque*",
+      "text": "Mieux a repéré\n*un additif à risque*",
       "style": "verdict",
       "size": 84,
       "pop": false
@@ -40,6 +40,6 @@
       "style": "verdict"
     }
   ],
-  "endcard": true,
+  "endcard": false,
   "out": "reel-day03.mp4"
 }

@@ -28,16 +28,18 @@ def main(src, out, *segs):
     m = Image.new("L", (PW, PH), 0)
     ImageDraw.Draw(m).rounded_rectangle([0, 0, PW - 1, PH - 1], radius=46, fill=255)
     m.save(f"{tmp}/mask.png")
-    parts, total = [], 0.0
+    parts, total, ins = [], 0.0, []
     for i, s in enumerate(segs):
         a, b, sp, y = re.fullmatch(r"([\d.]+)-([\d.]+)(?:x([\d.]+))?@(\d+)", s).groups()
         a, b, sp, y = float(a), float(b), float(sp or 1), int(y)
         total += (b - a) / sp
-        parts.append(f"[0:v]trim=start={a}:end={b},setpts=(PTS-STARTPTS)/{sp},fps=30,crop=1170:{BAND}:0:{y}[s{i}]")
+        # one input per segment (seeked on its own): segments out of time order would otherwise drop frames
+        ins += ["-ss", f"{a}", "-to", f"{b}", "-i", src]
+        parts.append(f"[{i}:v]setpts=(PTS-STARTPTS)/{sp},fps=30,crop=1170:{BAND}:0:{y}[s{i}]")
     n = len(segs)
     fc = ";".join(parts) + ";" + "".join(f"[s{i}]" for i in range(n)) + f"concat=n={n}:v=1:a=0,scale={PW}:{PH}:flags=lanczos,format=yuva420p[p];"
-    fc += "[1:v]format=gray[m];[p][m]alphamerge[pa];[2:v][pa]overlay=%d:%d:shortest=1,format=yuv420p[v]" % (X, Y0)
-    subprocess.run([FF, "-y", "-loglevel", "error", "-i", src, "-loop", "1", "-i", f"{tmp}/mask.png", "-loop", "1", "-i", f"{tmp}/bg.png",
+    fc += "[%d:v]format=gray[m];[p][m]alphamerge[pa];[%d:v][pa]overlay=%d:%d:shortest=1,format=yuv420p[v]" % (n, n + 1, X, Y0)
+    subprocess.run([FF, "-y", "-loglevel", "error", *ins, "-framerate", "30", "-loop", "1", "-i", f"{tmp}/mask.png", "-framerate", "30", "-loop", "1", "-i", f"{tmp}/bg.png",
                     "-filter_complex", fc, "-map", "[v]", "-t", f"{total:.3f}", "-an", "-c:v", "libx264", "-preset", "medium", "-crf", "17", out], check=True)
     print(out, f"{total:.2f}s")
 

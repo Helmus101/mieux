@@ -2,7 +2,7 @@ TITRE (67 caractères) :
 Houmous : un additif à risque, une alternative mieux notée #Shorts
 
 DESCRIPTION :
-Ce houmous Monoprix contient un additif à risque : le E202, sorbate de potassium. Qualité 49/100, valeur 32/100, à 16,61 € le kilo (prix estimé par Mieux, le prix réel n'étant pas connu).
+Mieux a repéré un additif à risque dans ce houmous Monoprix : le E202, sorbate de potassium, un conservateur autorisé dans l'UE que Mieux classe « à risque » en mode strict (sécurité à long terme encore débattue). Qualité 49/100, valeur 32/100, à 16,61 € le kilo (prix estimé par Mieux, le prix réel n'étant pas connu).
 
 Dans le même rayon, Mieux a trouvé un houmous vu chez Monoprix à 10,15 € le kilo, avec une qualité de 76/100.
 
@@ -14,6 +14,6 @@ https://mieuxmanger.vercel.app
 #Shorts #houmous #courses #petitbudget #prixaukilo #additifs
 
 RÉGLAGES YOUTUBE :
-- Format : vertical, 10,6 s, publié comme Short (fichier reel-day03.mp4).
+- Format : vertical, 9 s, publié comme Short (fichier reel-day03.mp4).
 - Audience : tout public, pas du contenu destiné aux enfants.
 - Playlist : « Le match au kilo ».
