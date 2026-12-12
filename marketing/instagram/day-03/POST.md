@@ -1,29 +1,27 @@
-# Jour 3 · Reel · « J'ai rescanné mon panier »
+# Jour 3 · Reel · « Houmous : 16,61 €/kg estimé… et une alternative mieux notée, moins chère »
 
-Format « haul » de courses : le plus naturel à reproduire pour quelqu'un d'autre, donc celui qui se reprend le mieux.
-Durée cible 16 s + carte de fin.
+**Prêt à publier.** Montage fait à partir de votre enregistrement d'écran du 12/12/2026 (`raw/screenrec.mp4`), un vrai scan. 
 
-## À filmer (15 min, après de vraies courses)
-Un vrai sac, de vrais produits. Voix spontanée, pas de texte lu : l'authenticité fait la rétention.
-
-| Fichier dans `raw/` | Durée | Plan |
+## Ce que montre le reel (tout est lu à l'écran de l'app)
+Ouverture « à froid » : l'accroche est à l'image dès la 1re seconde, avant même le scan.
+| Temps | Écran | Sous-titre |
 |---|---|---|
-| `1-panier.mov` | 2–3 s | Le sac posé sur le plan de travail, on sort les produits. Première image = les courses. |
-| `2-produit1.mov` | 3–4 s | Scan du produit 1 dans Mieux, puis l'écran des alternatives avec l'écart au kilo. |
-| `3-produit2.mov` | 3–4 s | Idem, produit 2. |
-| `4-produit3.mov` | 3–4 s | Idem, produit 3. Gardez le plus surprenant pour la fin. |
-| `5-question.mov` | 3 s | Vous, face caméra : « Et vous, vous scannez quoi ? » |
+| 0–2,2 s | Fiche du houmous, ligne « Additif à risque · E202 » (puis le scan) | « Ce houmous contient un additif à risque » |
+| 2,2–3,6 s | Prix et valeur | « 16,61 € / kg (estimé), valeur 32 » |
+| 3,6–5,0 s | Alternatives, petit budget : houmous vu chez Monoprix | « Même rayon : 10,15 € / kg » |
+| 5,0–6,3 s | Même écran | « Qualité 76 au lieu de 49 » |
 
-Ne gardez que des produits où Mieux affiche un prix. Un produit sans prix : coupez-le, ne le complétez pas.
+Les sous-titres entrent en glissant (fondu de 0,14 s). Durée 8,8 s : 6,4 s d'écran + carte de fin.
 
-## Monter
-1. Dans `timeline.json`, remplacez `{PRODUIT_n}` (nom court) et `{ECART_n}` par l'écart affiché dans l'app
-   (ex. « −18 % »). Ajustez `t0`/`t1` à vos plans.
-2. `cd marketing/instagram/tools && python3 compose.py ../day-03/timeline.json` → `day-03/reel-day03.mp4`.
+## À savoir avant de publier
+- **Le prix de départ (16,61 €/kg) est un prix estimé**, l'app l'écrit (« Prix estimé : 2,99 € le paquet »). Le reel le dit dans le bandeau du haut pendant toute la vidéo et dans le sous-titre du prix. L'écart « −6,46 €/kg » visible à l'écran est calculé à partir de cette estimation : on ne le répète pas dans les sous-titres ni dans la légende comme une économie certaine.
+- Le point rouge « 22:09 » en haut du téléphone est l'indicateur d'enregistrement d'iOS.
+- Ce n'est plus le format « panier » (3 produits) prévu au départ : c'est un seul produit, avec l'additif en plus, ce qui est un meilleur crochet pour ce sujet. La version « panier » reste possible : enregistrez l'écran pour 2 autres produits (prix observés, estimations désactivées dans Profil) et dites-le-moi, je les ajoute.
 
 ## Publier
-- Vidéo : `reel-day03.mp4` · Couverture : `cover.png` · Légende : `caption.txt` (remplir `{RESULTAT}`).
-- Musique : son tendance, 10 % sous la voix.
-- Variante B en Reel d'essai : premier sous-titre « 3 produits. Combien j'aurais économisé ? ».
+- Vidéo : `reel-day03.mp4` · Couverture : `cover.png`.
+- Musique : dans Instagram, un son tendance, volume bas (10-15 %).
+- Légende : `caption.txt`. YouTube Shorts : titre et description dans `youtube.txt`.
+- Réglages : partager aussi dans le fil, autoriser les remix, texte alternatif : « Enregistrement d'écran de l'app Mieux : un houmous Monoprix à 16,61 € le kilo (prix estimé), un additif à risque, et un houmous du même rayon à 10,15 € le kilo. »
 - Heure : jeudi 18 h 45.
 - Commentaires : épinglez la meilleure suggestion de produit et faites-en le Reel de la semaine suivante.

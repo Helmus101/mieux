@@ -55,10 +55,17 @@ def main(timeline_path):
     chains.append("".join(f"[v{i}][a{i}]" for i in range(n)) + f"concat=n={n}:v=1:a=1[vc][ac]")
 
     last, k = "vc", n
+    total = sum(duration(c) for c in clips)
     for j, cap in enumerate(tl.get("captions", [])):
         png = caption_png(cap["text"], os.path.join(tmp, f"cap{j}.png"), y_center=cap.get("y", 0.70), size=cap.get("size", 68))
-        args += ["-i", png]
-        chains.append(f"[{last}][{k}:v]overlay=0:0:enable='between(t,{cap['t0']},{cap['t1']})'[o{j}]")
+        args += ["-loop", "1", "-t", f"{total:.2f}", "-i", png]
+        t0, t1, d = cap["t0"], cap["t1"], 0.14
+        if cap.get("pop", True) and t0 > 0.05 or cap.get("pop") is True:
+            # fade in and slide up into place over 0.14 s: a caption that moves holds the eye better than one that just appears
+            chains.append(f"[{k}:v]format=rgba,fade=t=in:st={t0}:d={d}:alpha=1[cp{j}]")
+            chains.append(f"[{last}][cp{j}]overlay=0:'if(lt(t,{t0 + d}),({t0 + d}-t)*160,0)':enable='between(t,{t0},{t1})'[o{j}]")
+        else:
+            chains.append(f"[{last}][{k}:v]overlay=0:0:enable='between(t,{t0},{t1})'[o{j}]")
         last, k = f"o{j}", k + 1
 
     out = os.path.join(base, tl.get("out", "reel.mp4"))

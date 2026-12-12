@@ -22,6 +22,7 @@ Le point rouge « 22:08 » en haut du téléphone est l'indicateur d'enregistrem
 - Légende : `caption.txt`, prête.
 - Réglages : partager aussi dans le fil, autoriser les remix, texte alternatif : « Enregistrement d'écran de l'app Mieux : des sardines à 26,78 € le kilo, l'alternative du même rayon à 6,48 € le kilo. »
 - Heure : mardi 18 h 45.
+- YouTube Shorts : titre, description et réglages dans `youtube.txt` (même vidéo `reel-day01.mp4`).
 
 ## Refaire un montage pareil
 `python3 tools/phone_layout.py <enregistrement.mp4> <sortie.mp4> "8.4-10.4" "11.6-13.4" "13.4-16.0x2.5" ...` (début-fin en secondes, `xN` pour accélérer),
