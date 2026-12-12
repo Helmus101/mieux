@@ -3,7 +3,7 @@
 **Prêt à publier.** Montage fait à partir de votre enregistrement d'écran du 12/12/2026 (`raw/screenrec.mp4`), un vrai scan. 
 
 ## Ce que montre le reel (tout est lu à l'écran de l'app)
-Style propre à ce reel (différent du Jour 1) : fond vert sombre, l'app en gros plan, sous-titres blancs avec accents orange, et une carte « 49 → 76 » en conclusion. Ouverture « à froid » : l'accroche est à l'image dès la 1re image. Pas de carte de fin : le reel se termine sur une question, puis reboucle sur l'accroche (la boucle compte pour la durée de visionnage).
+Style propre à ce reel (différent du Jour 1), dans l'identité de l'app : fond vert forêt uni (la couleur des boutons de Mieux), cartes blanches comme dans l'app, Archivo, orange pour ce qui est mauvais et vert pour ce qui est bon (comme les notes de l'app), logo Mieux sous le téléphone, et une carte « 49 → 76 » en conclusion. Ouverture « à froid » : l'accroche est à l'image dès la 1re image. Pas de carte de fin : le reel se termine sur une question, puis reboucle sur l'accroche (la boucle compte pour la durée de visionnage).
 | Temps | Écran | Sous-titre |
 |---|---|---|
 | 0–1,6 s | Fiche du houmous (scores 49 et 32, « Additif à risque · E202 »), puis flash du scan | « Mieux a repéré un additif à risque » |

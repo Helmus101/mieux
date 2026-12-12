@@ -9,7 +9,7 @@ import subprocess
 import sys
 import imageio_ffmpeg
 from PIL import Image, ImageDraw
-from brand import dark_bg
+from brand import dark_bg, wordmark, WHITE, GREEN
 
 FF = imageio_ffmpeg.get_ffmpeg_exe()
 W, H = 1080, 1920
@@ -23,7 +23,8 @@ def main(src, out, *segs):
     os.makedirs(tmp, exist_ok=True)
     bg = dark_bg().convert("RGBA")
     d = ImageDraw.Draw(bg)
-    d.rounded_rectangle([X - 6, Y0 - 6, X + PW + 6, Y0 + PH + 6], radius=52, fill=(255, 255, 255, 235))
+    d.rounded_rectangle([X - 6, Y0 - 6, X + PW + 6, Y0 + PH + 6], radius=52, fill=(255, 255, 255, 255))
+    wordmark(d, 470, 1740, size=56, fill=WHITE, dot=GREEN)
     bg.convert("RGB").save(f"{tmp}/bg.png")
     m = Image.new("L", (PW, PH), 0)
     ImageDraw.Draw(m).rounded_rectangle([0, 0, PW - 1, PH - 1], radius=46, fill=255)

@@ -3,7 +3,7 @@ import subprocess
 import sys
 import imageio_ffmpeg
 from PIL import Image, ImageDraw
-from brand import F, WHITE, ORANGE, GREEN, dark_bg, wordmark, text_block
+from brand import F, WHITE, ORANGE, GREEN, FOREST, MUTED, dark_bg, wordmark, text_block
 
 FF = imageio_ffmpeg.get_ffmpeg_exe()
 W, H = 1080, 1920
@@ -20,11 +20,11 @@ def main(out_png, out_mp4):
     layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     ld = ImageDraw.Draw(layer)
     for cx in (290, 790):
-        ld.rounded_rectangle([cx - 230, 600, cx + 230, 1330], radius=44, fill=(255, 255, 255, 26), outline=(255, 255, 255, 90), width=3)
+        ld.rounded_rectangle([cx - 230, 600, cx + 230, 1330], radius=44, fill=(255, 255, 255, 255))
     img = Image.alpha_composite(img, layer)
     d = ImageDraw.Draw(img)
     for cx, label, q, price, sub, col in ((290, "SCANNÉ", "49", "16,61 € / kg", "prix estimé", ORANGE), (790, "TROUVÉ", "76", "10,15 € / kg", "vu chez Monoprix", GREEN)):
-        for f, t, y, fill in ((F(34, 800, 115), label, 650, soft), (F(36, 700, 105), "qualité sur 100", 1000, soft), (F(64, 900, 105), price, 1090, WHITE), (F(34, 700, 105), sub, 1180, soft)):
+        for f, t, y, fill in ((F(34, 800, 115), label, 650, MUTED), (F(36, 700, 105), "qualité sur 100", 1000, MUTED), (F(64, 900, 105), price, 1090, (17, 24, 20)), (F(34, 700, 105), sub, 1180, MUTED)):
             w = d.textlength(t, font=f)
             d.text((cx - w / 2, y), t, font=f, fill=fill)
     text_block(d, "Quel produit je scanne ensuite ?", 60, 1420, F(56, 900, 100), WHITE, W - 120, align="center")
@@ -48,7 +48,7 @@ def main(out_png, out_mp4):
         e = 1 - (1 - u) ** 3  # ease-out: fast then settles, the number "lands"
         fr = img.copy()
         fd = ImageDraw.Draw(fr)
-        for cx, q, col in ((290, 49, ORANGE), (790, 76, GREEN)):
+        for cx, q, col in ((290, 49, ORANGE), (790, 76, FOREST)):
             v = str(round(q * e))
             fd.text((cx - fd.textlength(v, font=fq) / 2, 720), v, font=fq, fill=col)
         if i == 95:
