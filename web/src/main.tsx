@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client';
 import { Analytics } from '@vercel/analytics/react';
 import Root from './Root';
 import { setApiBase, setStrict } from '@shared/config';
+import { useProfile } from '@shared/stores';
 import { installErrorReporting } from './report';
 import { registerServiceWorker } from './sw-client';
 import { watchCanonical } from './canonical';
@@ -14,6 +15,8 @@ if (envBase) setApiBase(envBase);
 // Always use strict mode (Yuka-like additive evaluation)
 setStrict(true);
 installErrorReporting();
+// The home address is no longer asked for: distances always start from where you are. Forget one saved by an earlier version so it cannot filter results silently.
+if (useProfile.getState().place) useProfile.getState().setPlace(null);
 
 // Start downloading the app's first screens in parallel with the shell instead of one after the other (phones skip the landing page).
 if (/iPhone|iPod|Android/i.test(navigator.userAgent) || window.location.pathname.startsWith('/app')) {

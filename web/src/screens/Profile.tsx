@@ -8,7 +8,6 @@ import { useProfile, useHistory } from '@shared/stores';
 import { useState } from 'react';
 import { Screen, NavBar, LargeTitle, Section, Chips, Chip, Group, Cell, Segmented, Confirm } from '../ui';
 import { COUNTRIES, type Country } from '@shared/chains';
-import { searchAddress, type Home } from '../place';
 import { isInstalled, openInstall } from '../install';
 import { APP_VERSION } from '../report';
 
@@ -16,8 +15,6 @@ export default function Profile() {
   const p = useProfile();
   const hist = useHistory();
   const [, setTick] = useState(0);
-  const [q, setQ] = useState(''), [sugg, setSugg] = useState<Home[]>([]);
-  const type = async (v: string) => { setQ(v); setSugg(await searchAddress(v)); };
   const exp = async () => { const d = { server: await api.exportData().catch(() => null), device: hist.exportAll(), zone: p.zone }; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(d, null, 1)], { type: 'application/json' })); a.download = 'mieux-donnees.json'; a.click(); };
   const [askErase, setAskErase] = useState(false), [news, setNews] = useState(false);
   const erase = async () => { await api.deleteAccount().catch(() => undefined); hist.clear(); clearAll(); p.reset(); await wipeLocalData(); location.href = '/'; };
@@ -27,9 +24,6 @@ export default function Profile() {
       <LargeTitle>{t('profile.title')}</LargeTitle>
       <Section title={t('simple.loc')}>
         <input value={p.name ?? ''} onChange={(e) => p.setName(e.target.value)} placeholder={t('about.namePh')} autoComplete="given-name" />
-        <input value={q} onChange={(e) => type(e.target.value)} placeholder={p.place ? (p.place.label ?? ([p.place.city, p.place.postcode].filter(Boolean).join(' · ') || t('about.addrPh'))) : t('about.addrPh')} autoComplete="street-address" style={{ marginTop: 12 }} />
-        {sugg.map((a) => <Cell key={a.label} onPress={() => { p.setPlace(a); setQ(''); setSugg([]); }}>{a.label}</Cell>)}
-        <p className="mut sm">{t('about.homeHint')}</p>
       </Section>
       <Section title={t('profile.language')}>
         <Segmented value={p.language ?? 'fr'} onChange={(k) => { p.setLanguage(k as 'fr' | 'en'); setLocale(k as 'fr' | 'en'); setTick((n) => n + 1); }} options={[{ key: 'fr', label: 'Français' }, { key: 'en', label: 'English' }]} />

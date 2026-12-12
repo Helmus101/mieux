@@ -525,12 +525,15 @@ kbd{font:600 12px ui-monospace,Menlo,monospace; background:var(--card); border:1
 .wmain b{font-weight:600}
 .wmain .mut{overflow-wrap:anywhere; line-height:1.35}
 .wview{margin:4px 0 12px}
-.smap-box{position:relative; width:100%; aspect-ratio:9/8; overflow:hidden; border-radius:14px; background:#e8e6df}
+.smap-box{touch-action:none; cursor:grab; position:relative; width:100%; aspect-ratio:9/8; overflow:hidden; border-radius:14px; background:#e8e6df}
 .smap-box img{position:absolute; max-width:none; user-select:none}
 .smap-pin{position:absolute; transform:translate(-50%,-50%); width:44px; height:44px; min-width:44px; display:grid; place-items:center; padding:0; border:0; background:transparent; cursor:pointer}
 .smap-pin>*{box-shadow:0 0 0 3px #fff, 0 2px 6px rgba(0,0,0,.35); border-radius:50%}
 .smap-pin.on{z-index:2}.smap-pin.on>*{box-shadow:0 0 0 3px var(--forest,#1f4d3a), 0 2px 8px rgba(0,0,0,.4)}
 .smap-me{position:absolute; transform:translate(-50%,-50%); width:16px; height:16px; border-radius:50%; background:#2f6bff; box-shadow:0 0 0 4px rgba(47,107,255,.3), 0 0 0 2px #fff inset}
+.smap-ctl{position:absolute; top:8px; right:8px; display:flex; flex-direction:column; gap:6px; z-index:3}
+.smap-ctl button{width:44px; height:44px; min-width:44px; border:0; border-radius:12px; background:#fff; color:#1f4d3a; font-size:24px; font-weight:700; line-height:1; box-shadow:0 1px 5px rgba(0,0,0,.3); cursor:pointer}
+.smap-ctl button:disabled{opacity:.4}
 .smap-credit{position:absolute; right:6px; bottom:4px; font-size:11px; background:rgba(255,255,255,.8); padding:1px 5px; border-radius:6px}
 .smap-card{display:grid; grid-template-columns:36px 1fr auto; gap:12px; align-items:start; padding:14px 0}
 .wroute{align-self:flex-start; padding:8px 0; font-size:14px; font-weight:600}

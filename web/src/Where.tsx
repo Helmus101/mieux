@@ -15,40 +15,36 @@ const sizeLabel = (q: { amount: number; unit: string }) => (q.amount >= 1000 ? `
 const dist = (m: number) => (m < 1000 ? `${m} m` : `${(m / 1000).toFixed(1).replace('.', ',')} km`);
 
 /** Where to buy: the chains that list the product, each with its nearest branches. Chain discovery and branch location are separate on the server.
- *  The position (current, else home) is used once for the search and not stored by the app. */
+ *  The current position is used once for the search and not stored by the app. */
 /** The server answer with every list guaranteed to be a list, so a thin or odd response can never crash the page. */
 const norm = (d: any) => ({ ...(d ?? {}), retailers: Array.isArray(d?.retailers) ? d.retailers : [], other_chains: Array.isArray(d?.other_chains) ? d.other_chains : [], far_chains: d?.far_chains ?? 0 });
 
 export default function Where({ barcode, liquid }: { barcode: string; liquid?: boolean }) {
-  const home = useProfile((st) => st.place);
   const country = useProfile((st) => st.country);
   const mine = (useProfile((st) => st.chains) ?? []).filter((id) => chainsFor(country).some((c) => c.id === id));
-  const [res, setRes] = useState<any | null>(null), [useHere, setUseHere] = useState(false);
+  const [res, setRes] = useState<any | null>(null);
   const all = false;
   const [view, setView] = useState<'list' | 'map'>('list'), [ref, setRef] = useState<{ lat: number; lon: number } | null>(null), [more, setMore] = useState(false), [msg, setMsg] = useState(''), [busy, setBusy] = useState(false);
-  const hasHome = home?.lat != null;
   // The map shows the 5 closest branches overall (any chain that lists the product), not one per chain; the server already sends up to 3 branches per chain.
   const pins: Pin[] = (res?.retailers ?? []).flatMap((x: any) => (x.stores ?? []).filter((st: any) => st?.lat != null && st?.lon != null && st?.distance_m != null).map((st: any, i: number) => ({ key: `${x.chain_id}-${i}`, chain_id: x.chain_id, chain: x.chain, lat: st.lat, lon: st.lon, address: st.address, name: st.name, distance_m: st.distance_m as number }))).sort((a: Pin, b: Pin) => (a.distance_m as number) - (b.distance_m as number)).slice(0, 5);
-  const run = async (here: boolean, everyChain: boolean) => {
+  const run = async (everyChain: boolean) => {
     setBusy(true); setMsg('');
-    // the reference point is always where you are now; your home is only the fallback when the position is refused or unavailable (or when you pick "Domicile")
-    const wantLive = here || !hasHome;
-    const live = wantLive ? await new Promise<GeolocationPosition | null>((ok) => navigator.geolocation ? navigator.geolocation.getCurrentPosition(ok, () => ok(null), { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 }) : ok(null)) : null;
-    const p = live ? { lat: live.coords.latitude, lon: live.coords.longitude } : hasHome ? { lat: home!.lat!, lon: home!.lon! } : null;
-    setUseHere(!!live); setRef(p);
+    // the reference point is always where you are now (no home address is stored)
+    const live = await new Promise<GeolocationPosition | null>((ok) => navigator.geolocation ? navigator.geolocation.getCurrentPosition(ok, () => ok(null), { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 }) : ok(null));
+    const p = live ? { lat: live.coords.latitude, lon: live.coords.longitude } : null;
+    setRef(p);
     if (!p) { setMsg(t('where.denied')); setBusy(false); return; }
     try { setRes(norm(await api.retailers(barcode, p.lat, p.lon, RADIUS, everyChain ? [] : mine))); haptic('success'); } catch (e: any) { haptic('error'); const m = friendlyError(e); setMsg(`${m.title} : ${m.why}`); }
     setBusy(false);
   };
-  useEffect(() => { run(true, all); }, [barcode]); // auto-load stores around the current position on mount (home only as a fallback)
+  useEffect(() => { run(all); }, [barcode]); // auto-load stores around the current position on mount
   return (
     <div>
       <Row wrap>
         {busy && <span className="mut sm"><span className="mini-ring" />{t('where.loading')}</span>}
-        {hasHome && <div className="wfrom"><span className="mut sm">{t('where.refLabel')}</span><Segmented value={useHere ? 'here' : 'home'} onChange={(k) => { if (busy) return; setUseHere(k === 'here'); run(k === 'here', all); }} options={[{ key: 'home', label: t('where.refHome') }, { key: 'here', label: t('where.refHere') }]} /></div>}
         </Row>
       {pins.length > 0 && <div className="wview"><Segmented value={view} onChange={(k) => setView(k as 'list' | 'map')} options={[{ key: 'list', label: t('where.viewList') }, { key: 'map', label: t('where.viewMap') }]} /></div>}
-      {view === 'map' && pins.length > 0 && <StoreMap pins={pins} me={ref} />}
+      {view === 'map' && pins.length > 0 && <StoreMap pins={pins} me={ref} meLabel={t('where.you')} />}
       {msg && <p style={{ color: 'var(--warn)' }}>{msg}</p>}
       {res && !res.retailers.length && <Muted>{t('where.noChain', { r: RADIUS })}{res.far_chains > 0 ? ` ${t('where.farChains', { n: res.far_chains })}` : ''}</Muted>}
       {view === 'list' && (more ? res?.retailers : res?.retailers.slice(0, 3))?.map((x: any) => {
