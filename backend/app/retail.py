@@ -8,6 +8,7 @@ import gzip
 import math
 import os
 import re
+import unicodedata
 import time
 from datetime import datetime
 from typing import Any, Dict, List, Optional
@@ -144,6 +145,28 @@ def _tidy_name(chain_id: str, name: str) -> str:
     return name.title() if name and name.isupper() else name
 
 
+_STREET = re.compile(r"(\d+)\s*(?:bis|ter)?\s*,?\s*(?:rue|avenue|av|boulevard|bd|bld|place|pl|route|rte|chemin|cours|quai|allee|impasse|square|passage)\.?\s+(?:de la |de l |du |des |de |d )?([a-z]+(?: [a-z]+)?)")
+
+
+def _addr_key(a: str) -> Optional[tuple]:
+    """(postcode, street number, first two words of the street name), or None when the address has no clear street and number."""
+    t = unicodedata.normalize("NFKD", (a or "").lower()).encode("ascii", "ignore").decode()
+    t = re.sub(r"[^a-z0-9 ]", " ", t)
+    pc, st = re.search(r"\b(\d{5})\b", t), _STREET.search(t)
+    return (pc.group(1), st.group(1), st.group(2)) if pc and st else None
+
+
+def _dedupe(rows: List[tuple]) -> List[tuple]:
+    """One chain listed twice at the same address ('angle, 25 boulevard Arago, ...' and '25 boulevard Arago, 75013 Paris'): keep the
+    higher-confidence row. The weaker copy can sit on the city centre point (Picard Arago sat on the centre of Paris)."""
+    best: Dict[tuple, int] = {}
+    for i, r in enumerate(rows):
+        k = _addr_key(r[3])
+        if k and (k not in best or r[4] > rows[best[k]][4]):
+            best[k] = i
+    return [r[:4] for i, r in enumerate(rows) if (k := _addr_key(r[3])) is None or best[k] == i]
+
+
 def _overture() -> Dict[str, List[tuple]]:
     """chain id -> [(lat, lon, name, address)] sorted by latitude; empty when the file is missing (the OpenStreetMap lookup then applies)."""
     global _OV
@@ -152,9 +175,10 @@ def _overture() -> Dict[str, List[tuple]]:
         try:
             with gzip.open(_OV_PATH, "rt", encoding="utf-8", newline="") as f:
                 for r in csv.DictReader(f):
-                    _OV.setdefault(r["chain_id"], []).append((float(r["lat"]), float(r["lon"]), _tidy_name(r["chain_id"], r["name"]), r["address"]))
-            for v in _OV.values():
-                v.sort()
+                    _OV.setdefault(r["chain_id"], []).append((float(r["lat"]), float(r["lon"]), _tidy_name(r["chain_id"], r["name"]), r["address"], float(r.get("confidence") or 1)))
+            for cid, v in _OV.items():
+                _OV[cid] = _dedupe(v)
+                _OV[cid].sort()
         except (OSError, ValueError, KeyError):
             _OV = {}
     return _OV

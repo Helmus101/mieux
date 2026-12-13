@@ -23,7 +23,7 @@ export default function Where({ barcode, liquid }: { barcode: string; liquid?: b
   const country = useProfile((st) => st.country);
   const mine = (useProfile((st) => st.chains) ?? []).filter((id) => chainsFor(country).some((c) => c.id === id));
   const [res, setRes] = useState<any | null>(null);
-  const all = false;
+  const all = true; // "Où le trouver" searches every chain: filtering by the profile's chains hid e.g. Picard products from someone who never picked Picard
   const [view, setView] = useState<'list' | 'map'>('list'), [ref, setRef] = useState<{ lat: number; lon: number } | null>(null), [more, setMore] = useState(false), [msg, setMsg] = useState(''), [busy, setBusy] = useState(false);
   // The map shows the 5 closest branches overall (any chain that lists the product), not one per chain; the server already sends up to 3 branches per chain.
   const pins: Pin[] = (res?.retailers ?? []).flatMap((x: any) => (x.stores ?? []).filter((st: any) => st?.lat != null && st?.lon != null && st?.distance_m != null).map((st: any, i: number) => ({ key: `${x.chain_id}-${i}`, chain_id: x.chain_id, chain: x.chain, lat: st.lat, lon: st.lon, address: st.address, name: st.name, distance_m: st.distance_m as number }))).sort((a: Pin, b: Pin) => (a.distance_m as number) - (b.distance_m as number)).slice(0, 5);

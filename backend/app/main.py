@@ -1252,7 +1252,8 @@ def retailers(request: Request, barcode: str, body: RetailersReq, uid: str = Dep
     rows = []
     far_chains = 0
     for ls in listings:
-        if ls.listing_status not in ("listed", "unverified") or (body.chains and ls.chain_id not in body.chains):
+        # a store brand is always shown at its own chain (Picard products at Picard), whatever chains the user filtered on
+        if ls.listing_status not in ("listed", "unverified") or (body.chains and ls.chain_id not in body.chains and ls.match_type != "own_brand"):
             continue
         radius = max(1.0, min(body.radius_km, 50.0))
         near = retail.nearest(s, ls.chain_id, body.lat, body.lon, radius, k=3, refresh=False, widen=False)  # the full store list is loaded: exact, only inside the radius
