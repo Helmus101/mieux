@@ -15,3 +15,8 @@ def test_different_streets_with_the_same_first_word_are_kept():
 def test_an_address_without_number_is_never_dropped():
     rows = [(48.0, 2.0, "A", "Centre commercial, 75013 Paris", 1.0), (48.1, 2.1, "B", "Centre commercial, 75013 Paris", 0.5)]
     assert len(retail._dedupe(rows)) == 2
+
+
+def test_a_store_brand_shows_its_chain_even_when_filtered_out():
+    from app import chains
+    assert retail.ID_OF.get(chains.own_brand_chain("Picard")) == "picard"

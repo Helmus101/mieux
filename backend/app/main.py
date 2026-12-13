@@ -1251,9 +1251,12 @@ def retailers(request: Request, barcode: str, body: RetailersReq, uid: str = Dep
     pack_by = {retail.ID_OF[r["chain"]]: r.get("pack_cents") for r in sightings if r.get("chain") in retail.ID_OF}
     rows = []
     far_chains = 0
+    own_ = _chains.own_brand_chain(p.get("brand"))
+    own_id = retail.ID_OF.get(own_) if own_ else None
     for ls in listings:
-        # a store brand is always shown at its own chain (Picard products at Picard), whatever chains the user filtered on
-        if ls.listing_status not in ("listed", "unverified") or (body.chains and ls.chain_id not in body.chains and ls.match_type != "own_brand"):
+        # a store brand is always shown at its own chain (Picard products at Picard), whatever chains the user filtered on,
+        # however the listing was recorded (an observed price outranks the own-brand rule in the stored match type)
+        if ls.listing_status not in ("listed", "unverified") or (body.chains and ls.chain_id not in body.chains and ls.chain_id != own_id):
             continue
         radius = max(1.0, min(body.radius_km, 50.0))
         near = retail.nearest(s, ls.chain_id, body.lat, body.lon, radius, k=3, refresh=False, widen=False)  # the full store list is loaded: exact, only inside the radius
