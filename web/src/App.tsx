@@ -12,6 +12,7 @@ import CommandMenu from './CommandMenu';
 import NetStatus from './NetStatus';
 import UpdateToast from './UpdateToast';
 import { NewsPrompt } from './NewsSignup';
+import { ClarityAsk, startClarityIfAllowed } from './clarity';
 import { useEdgeSwipeBack } from './gestures';
 import { APP_PATH } from './install';
 import './index.css';
@@ -85,6 +86,7 @@ function Shell() {
   useEdgeSwipeBack(back, sectionOf(pathname) !== 'scan');  // the scanner is full screen: no gesture there
   // Set locale on app load
   useEffect(() => { if (language) setLocale(language); }, [language]);
+  useEffect(() => { startClarityIfAllowed(); }, []);
   // Keep the server in sync so fit checks and price-aware ranking use the saved profile.
   useEffect(() => { if (onboarded) api.updatePreferences(apiPrefs({ priorities, diet, allergens }) as never).catch(() => undefined); }, [onboarded, priorities, diet, allergens]);
   if (!onboarded) return <><Suspense fallback={null}><Onboarding /></Suspense></>;
@@ -110,6 +112,7 @@ function Shell() {
       <InstallPrompt />
       <UpdateToast />
       <NewsPrompt scans={scanCount} />
+      {scanCount >= 1 && <ClarityAsk />}
       <CommandMenu />
     </div>
   );

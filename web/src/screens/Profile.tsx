@@ -3,6 +3,7 @@ import { t, setLocale } from '@shared/i18n';
 import { clearAll } from '@shared/storage';
 import { wipeLocalData } from '../wipe';
 import { countingOff, setCounting } from '../usage';
+import { clarityAvailable, clarityChoice, setClarity } from '../clarity';
 import { NewsModal, newsState } from '../NewsSignup';
 import { FeedbackModal } from '../Feedback';
 import { useProfile, useHistory } from '@shared/stores';
@@ -49,6 +50,7 @@ export default function Profile() {
           <Cell onPress={exp} chevron>{t('profile.export')}</Cell>
           <Cell onPress={() => setAskErase(true)}><span style={{ color: 'var(--bad)' }}>{t('profile.erase')}</span></Cell>
           <Cell onPress={() => { setCounting(countingOff()); location.reload(); }}>{t(countingOff() ? 'profile.countOn' : 'profile.countOff')}</Cell>
+          {clarityAvailable() && <Cell onPress={() => { setClarity(clarityChoice() !== 'yes'); setTick((n) => n + 1); }}>{t(clarityChoice() === 'yes' ? 'clarity.off' : 'clarity.on')}</Cell>}
           <Cell onPress={() => setNews((v) => !v)} chevron>{t(newsState() ? 'profile.newsOn' : 'profile.newsOff')}</Cell>
           <Cell onPress={() => { location.href = '/confidentialite'; }} chevron>{t('profile.privacy')}</Cell>
           <Cell onPress={() => { location.href = '/cgu'; }} chevron>{t('profile.terms')}</Cell>

@@ -977,3 +977,9 @@ h2{margin-top:36px}
 .typhero{display:flex; align-items:baseline; flex-wrap:wrap; gap:2px 4px; font-size:24px; font-weight:700; letter-spacing:-.03em; line-height:1.1; color:var(--ink); white-space:nowrap; font-variant-numeric:tabular-nums}
 .typhero small{font-size:13px; font-weight:500; letter-spacing:0; color:var(--mut)}
 .typnote{display:block; font-size:12px; line-height:1.35; color:var(--mut)}
+
+/* Clarity consent card: above the tab bar, never covering the whole screen */
+.cl-ask { position: fixed; left: 12px; right: 12px; bottom: calc(76px + env(safe-area-inset-bottom)); z-index: 900; max-width: 460px; margin: 0 auto; background: var(--card, #fff); border-radius: 16px; padding: 16px; box-shadow: 0 12px 40px rgba(0,0,0,.2); }
+.cl-ask p { margin: 6px 0 12px; font-size: 14px; line-height: 1.45; color: var(--mut); }
+.cl-btns { display: flex; gap: 8px; }
+.cl-btns .btn { flex: 1; min-height: 44px; }
