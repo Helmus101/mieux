@@ -89,6 +89,14 @@ Tools: `scripts.eval_taxonomy` (coverage, name-vs-tag agreement), `scripts.revie
 (hand-labelled accuracy). Tests: `tests/test_taxonomy_rules.py` and `tests/data/taxonomy_golden.json`. Add a golden case
 for every misplacement you fix.
 
+### Ham is split by form (2026-12-14)
+
+Sliced cooked ham (`Jambon blanc` P0178) used to hold diced ham, ham matchsticks, dry-cured ham and chicken slices, so Herta's sliced ham got
+"allumettes" and "dés" as cheaper alternatives. Diced ham and matchsticks now have their own type (`Dés et allumettes de jambon`, P1823), the
+dry-ham rule also reads the `dried-hams` / `cured-hams` tags, and `poultry-hams` go to `Jambon de poulet`. New types are appended at the END of
+`taxonomy_ext.txt`: ids are given in file order, so a type inserted in the middle renumbers every later type and breaks every stored placement.
+Shipped as 1,159 placement rows with `apply_taxo_rows.py` (alt_index untouched: candidates' types are read from `off_taxo`).
+
 ## Alternatives
 
 Criteria C1–C6, decisions and audit numbers: [docs/ALTERNATIVES_PLAN.md](docs/ALTERNATIVES_PLAN.md). The scanned

@@ -714,3 +714,4 @@ T|22_SURGELES_PLATS_CUISINES|Lasagnes, pâtes, gratins et hachis surgelés|Froze
 T|22_SURGELES_PLATS_CUISINES|Plat surgelé de poisson ou fruits de mer|Frozen fish or seafood dish|€/kg
 T|22_SURGELES_PLATS_CUISINES|Plat surgelé végétarien|Frozen vegetarian dish|€/kg
 T|22_SURGELES_PLATS_CUISINES|Autre plat cuisiné surgelé|Other frozen ready meal|€/kg
+T|02_VIANDES_VOLAILLES_CHARCUTERIE|Dés et allumettes de jambon|Diced ham and ham matchsticks|€/kg
