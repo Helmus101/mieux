@@ -189,9 +189,19 @@ class OpenPricesClient:
         return items
 
     @staticmethod
+    def _regular(it: Dict[str, Any]) -> Optional[float]:
+        """The shelf price of an observation. A promotion is not the product's price: its regular price is used when the
+        contributor gave it, otherwise the observation has no price (it still shows the shop sells the product)."""
+        p = it.get("price_without_discount") if it.get("price_is_discounted") else it.get("price")
+        try:
+            return float(p) if p not in (None, "") and float(p) > 0 else None
+        except (TypeError, ValueError):
+            return None
+
+    @staticmethod
     def _per100(it: Dict[str, Any], qty: Optional[Tuple[float, str]]) -> Optional[float]:
-        """Price per 100 g/ml in the observation's OWN currency, in minor units (cents of that currency)."""
-        p, per = it.get("price"), (it.get("price_per") or "").upper()
+        """Price per 100 g/ml in the observation's OWN currency, in minor units (cents of that currency); promotions use their regular price."""
+        p, per = OpenPricesClient._regular(it), (it.get("price_per") or "").upper()
         if p is None:
             return None
         if per == "KILOGRAM":
@@ -248,7 +258,7 @@ class OpenPricesClient:
             native = self._per100(it, qty) if qty else None
             unit = (it.get("price_per") or "").upper() in ("", "UNIT")
             out.append({"chain": chain, "shop": loc.get("id") or loc.get("osm_id"), "age": age, "date": it["date"][:10],
-                        "per100": None if (native is None or rate is None) else native * rate, "pack": float(it["price"]) * 100 * rate if (unit and rate) else None})
+                        "per100": None if (native is None or rate is None) else native * rate, "pack": self._regular(it) * 100 * rate if (unit and rate and self._regular(it)) else None})
         return out
 
     def chain_summary(self, barcode: str, qty: Optional[Tuple[float, str]], only: Optional[List[str]] = None) -> List[Dict[str, Any]]:
@@ -293,7 +303,7 @@ class OpenPricesClient:
                 continue
             unit = (it.get("price_per") or "").upper() in ("", "UNIT")
             best[key] = {"store": loc.get("osm_brand") or loc.get("osm_name") or "?", "name": loc.get("osm_name"), "city": loc.get("osm_address_city"),
-                         "per100_cents": round(p100, 1), "pack_cents": round(float(it["price"]) * 100) if unit else None,
+                         "per100_cents": round(p100, 1), "pack_cents": round(self._regular(it) * 100) if unit and self._regular(it) else None,
                          "date": it["date"][:10], "distance_km": round(d, 1), "source": "open_prices",
                          "lat": float(loc["osm_lat"]), "lon": float(loc["osm_lon"])}
         return sorted(best.values(), key=lambda x: x["per100_cents"])
@@ -318,7 +328,7 @@ class OpenPricesClient:
             unit = (it.get("price_per") or "").upper() in ("", "UNIT")
             cand = {"scope": "store", "source": "open_prices", "store": loc.get("osm_brand") or loc.get("osm_name") or "?",
                     "name": loc.get("osm_name"), "city": loc.get("osm_address_city"), "per100_cents": round(p100, 1),
-                    "pack_cents": round(float(it["price"]) * 100) if unit else None, "date": it["date"][:10],
+                    "pack_cents": round(self._regular(it) * 100) if unit and self._regular(it) else None, "date": it["date"][:10],
                     "distance_km": round(d, 1), "lat": float(loc["osm_lat"]), "lon": float(loc["osm_lon"])}
             if best is None or (cand["date"], -cand["distance_km"]) > (best["date"], -best["distance_km"]):  # newest wins, then the closest shop
                 best = cand

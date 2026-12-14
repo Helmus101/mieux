@@ -27,6 +27,10 @@ prices of its Mieux type (`typical_price.py`, middle half of at least 8 priced p
 never ranks alternatives. It gets no Value score: the median is the typical price by construction, so a score
 from it would only echo the quality score.
 
+A promotion is not a product's price: an Open Prices observation marked `price_is_discounted` counts only through its
+`price_without_discount` (kept by `import_prices_dump` from 2026-12-14), otherwise it is a sighting with no price; zero prices are
+ignored (`OpenPricesClient._regular`). Before this, promos pulled 1,631 product averages down by a median 6 %.
+
 ## Users and markets
 
 No logins. The web app generates a session id and sends it as `X-Session-Id`; that id is the user. It also sends

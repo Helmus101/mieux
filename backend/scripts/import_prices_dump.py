@@ -54,7 +54,8 @@ def main(prices_path: str, locations_path: str, out: str = OUT) -> None:
             if not loc or not p.get("product_code") or p.get("price") in (None, ""):
                 continue
             item = {"id": p["id"], "product_code": p["product_code"], "price": p["price"], "currency": p.get("currency") or ("USD" if COUNTRY == "US" else "EUR"), "price_per": p.get("price_per"),
-                    "date": p.get("date"), "price_is_discounted": bool(p.get("price_is_discounted")), "location": loc}
+                    "date": p.get("date"), "price_is_discounted": bool(p.get("price_is_discounted")),
+                    "price_without_discount": p.get("price_without_discount"), "location": loc}
             batch.append((p["product_code"], p.get("date") or "", json.dumps(item, separators=(",", ":"))))
             n += 1
             if len(batch) >= 20000:
