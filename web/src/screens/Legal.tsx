@@ -4,8 +4,8 @@ import { useState } from 'react';
 import { clarityChoice, setClarity } from '../clarity';
 
 function ClarityOptOut() {
-  const [on, setOn] = useState(clarityChoice() === 'yes');
-  return <button type="button" className="btn" style={{ minHeight: 44, marginTop: 6 }} onClick={() => { setClarity(!on); setOn(!on); }}>{on ? 'Retirer mon accord' : 'Autoriser l\'enregistrement'}</button>;
+  const [on, setOn] = useState(clarityChoice() !== 'no');
+  return <button type="button" className="btn" style={{ minHeight: 44, marginTop: 6 }} onClick={() => { setClarity(!on); setOn(!on); }}>{on ? 'Refuser l\'enregistrement' : 'Autoriser l\'enregistrement'}</button>;
 }
 
 const CONTACT = 'bonjourmieuxmanger@gmail.com';
@@ -27,7 +27,7 @@ const pages: Record<string, { title: string; body: JSX.Element }> = {
           <li>Votre position approximative, seulement si vous la partagez, pour classer les magasins par distance ; elle n'est pas enregistrée.</li>
           <li>Un compteur de visites anonyme (un identifiant aléatoire dans un cookie, voir ci-dessous, haché côté serveur) et les erreurs techniques de l'application.</li>
           <li>Les messages envoyés avec « Donner mon avis » : le texte, le sujet, la page et, sur une fiche, le code-barres du produit. Aucun identifiant ni adresse n'y est joint ; nous les gardons tant qu'ils servent à améliorer Mieux.</li>
-          <li>Seulement si vous l'acceptez : l'enregistrement de votre session dans l'app (clics, défilements, écrans vus) par Microsoft Clarity, pour repérer ce qui est difficile à utiliser. Le texte saisi est masqué. Microsoft traite ces données comme sous-traitant et les conserve au plus 13 mois. Vous pouvez retirer votre accord à tout moment ici : <ClarityOptOut /></li>
+          <li>L'enregistrement de votre session dans l'app (clics, défilements, écrans vus) par Microsoft Clarity, pour repérer ce qui est difficile à utiliser. Le texte saisi est masqué, aucun cookie de suivi n'est déposé et chaque visite est enregistrée séparément. Microsoft traite ces données comme sous-traitant et les conserve au plus 13 mois. Vous pouvez le refuser à tout moment ici : <ClarityOptOut /></li>
           <li>Votre adresse e-mail, si vous choisissez de nous la laisser (proposé après 50 produits scannés, facultatif, ou à tout moment dans Profil). Nous l'utilisons uniquement pour vous écrire quand Mieux évolue ; elle est conservée jusqu'à votre désinscription (écrivez-nous), copiée chez Supabase et n'est partagée avec personne d'autre.</li>
           <li>Votre adresse IP, traitée par nos hébergeurs et utilisée pour limiter les abus.</li>
         </ul>

@@ -1,6 +1,6 @@
-// Microsoft Clarity (session replay and heatmaps), loaded ONLY after the person says yes. French law (CNIL) requires consent
-// before recording a session. The script never loads without an id and a "yes"; "no" is remembered and never asked again.
-// The project id is public (it ships in every page that uses Clarity); VITE_CLARITY_ID overrides it.
+// Microsoft Clarity (session replay and heatmaps). Owner's decision (2026-12-14, pilot): it starts for everyone without asking,
+// in Clarity's cookieless mode (no consent call, so no tracking cookie and no cross-visit identity). The privacy page says so and
+// carries the opt-out; "no" is remembered and the recorder never loads again on this device. Add a consent step before a wider launch.
 import { useState } from 'react';
 import Clarity from '@microsoft/clarity';
 import { t } from '@shared/i18n';
@@ -13,15 +13,14 @@ let loaded = false;
 function load() {
   if (loaded || !ID || !/^[a-z0-9]{6,20}$/i.test(ID)) return;
   loaded = true;
-  Clarity.init(ID);
-  Clarity.consentV2({ ad_Storage: 'denied', analytics_Storage: 'granted' });   // analytics only, never ads
+  Clarity.init(ID);   // no consent call: cookieless mode
 }
 
 /** A named moment (scan, alternatives, feedback…) so recordings can be filtered by it. Does nothing without consent. */
 export const clarityEvent = (name: string) => { if (loaded) { try { Clarity.event(name); } catch { /* recorder not ready */ } } };
 
 /** Starts recording at startup when the person already agreed. */
-export const startClarityIfAllowed = () => { if (choice() === 'yes') load(); };
+export const startClarityIfAllowed = () => { if (choice() !== 'no') load(); };
 export const clarityAvailable = () => !!ID;
 export const clarityChoice = choice;
 export function setClarity(on: boolean) {
