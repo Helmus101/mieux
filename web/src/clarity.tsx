@@ -2,6 +2,7 @@
 // before recording a session. The script never loads without an id and a "yes"; "no" is remembered and never asked again.
 // The project id is public (it ships in every page that uses Clarity); VITE_CLARITY_ID overrides it.
 import { useState } from 'react';
+import Clarity from '@microsoft/clarity';
 import { t } from '@shared/i18n';
 
 const ID: string = (import.meta.env.VITE_CLARITY_ID as string | undefined)?.trim() || 'zsza9hwlhy';
@@ -12,13 +13,12 @@ let loaded = false;
 function load() {
   if (loaded || !ID || !/^[a-z0-9]{6,20}$/i.test(ID)) return;
   loaded = true;
-  const w = window as unknown as { clarity?: ((...a: unknown[]) => void) & { q?: unknown[] } };
-  w.clarity = w.clarity || Object.assign((...a: unknown[]) => { (w.clarity!.q = w.clarity!.q || []).push(a); }, {});
-  const s = document.createElement('script');
-  s.async = true; s.src = 'https://www.clarity.ms/tag/' + ID;
-  document.head.appendChild(s);
-  w.clarity('consent');
+  Clarity.init(ID);
+  Clarity.consentV2({ ad_Storage: 'denied', analytics_Storage: 'granted' });   // analytics only, never ads
 }
+
+/** A named moment (scan, alternatives, feedback…) so recordings can be filtered by it. Does nothing without consent. */
+export const clarityEvent = (name: string) => { if (loaded) { try { Clarity.event(name); } catch { /* recorder not ready */ } } };
 
 /** Starts recording at startup when the person already agreed. */
 export const startClarityIfAllowed = () => { if (choice() === 'yes') load(); };

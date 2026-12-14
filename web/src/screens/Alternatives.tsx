@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { clarityEvent } from '../clarity';
 import { useParams } from 'react-router-dom';
 import { api } from '@shared/api/client';
 import { t } from '@shared/i18n';
@@ -31,6 +32,7 @@ export default function Alternatives() {
   const busy = busyRaw || rCode !== barcode;   // loading (never the empty message) until the answer for THIS product is here
   const [note, setNote] = useState<string | null>(null), autoRetry = useRef(0);
   useEffect(() => { autoRetry.current = 0; }, [barcode]);
+  useEffect(() => { clarityEvent('alternatives'); }, [barcode]);
   useEffect(() => {
     if (!barcode || !prios.length) return;
     setErr(null);

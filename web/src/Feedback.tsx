@@ -3,6 +3,7 @@ import { api } from '@shared/api/client';
 import { t } from '@shared/i18n';
 import { Segmented } from './ui';
 import { APP_VERSION } from './report';
+import { clarityEvent } from './clarity';
 
 type Kind = 'idea' | 'bug' | 'price' | 'other';
 
@@ -12,7 +13,7 @@ export function FeedbackModal({ barcode, kind: k0 = 'idea', onClose }: { barcode
   const valid = msg.trim().length >= 3;
   const send = async () => {
     setBusy(true); setErr(false);
-    try { await api.sendFeedback({ kind, message: msg.trim().slice(0, 2000), barcode, path: location.pathname.slice(0, 200), version: APP_VERSION }); setOk(true); setTimeout(onClose, 1600); }
+    try { await api.sendFeedback({ kind, message: msg.trim().slice(0, 2000), barcode, path: location.pathname.slice(0, 200), version: APP_VERSION }); setOk(true); clarityEvent('feedback_' + kind); setTimeout(onClose, 1600); }
     catch { setErr(true); }
     finally { setBusy(false); }
   };

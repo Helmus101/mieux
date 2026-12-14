@@ -10,6 +10,7 @@
     "test:a11y": "node e2e/a11y.mjs"
   },
   "dependencies": {
+    "@microsoft/clarity": "^1.0.2",
     "@vercel/analytics": "^2.0.1",
     "@zxing/library": "^0.21.3",
     "axios": "^1.21.0",

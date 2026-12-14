@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { api } from '@shared/api/client';
+import { clarityEvent } from './clarity';
 
 const KEY = 'mx_news';   // 'done' once an address has been saved
 export const newsState = () => { try { return localStorage.getItem(KEY); } catch { return null; } };
@@ -18,7 +19,7 @@ export function NewsModal({ required, count = 50, onClose, onLater }: { required
 
   const send = async () => {
     setBusy(true); setMsg(null);
-    try { await api.subscribeNews(email.trim(), true); setDone(); setOk(true); setTimeout(onClose, 1400); }
+    try { await api.subscribeNews(email.trim(), true); setDone(); setOk(true); clarityEvent('email_saved'); setTimeout(onClose, 1400); }
     catch (e: unknown) { setMsg((e as { response?: { status?: number } })?.response?.status === 422 ? 'Vérifiez l\'adresse e-mail.' : 'Impossible d\'enregistrer pour l\'instant, réessayez.'); }
     finally { setBusy(false); }
   };
