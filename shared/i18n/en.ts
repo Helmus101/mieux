@@ -131,6 +131,7 @@ export const en = {
     retry: 'Retry',
   },
   avail: { observed: 'Observed at {s} on {d}', chain: 'At {c}', listed: 'Listed in France, shop unverified', unknown: 'Availability not verified' },
+  fb: { open: 'Send feedback', openSub: 'An idea, a bug, a wrong price: we read everything', product: 'Wrong price or a problem with this product?', title: 'Your feedback', kinds: 'Topic', idea: 'Idea', bug: 'Bug', price: 'Wrong price', other: 'Other', label: 'Your message', ph: 'Tell us what would help, what is broken, or the right price and the store.', anon: 'Anonymous: only your message is sent (and the product, if you are on its page). For a reply, write to bonjourmieuxmanger@gmail.com.', send: 'Send', thanks: 'Thanks! Your message reached us.', error: 'Could not send right now, try again.', close: 'Close' },
   flagcat: { btn: 'Wrong category?', thanks: 'Thanks, we will check this product\'s category.' },
   emptyAlt: {
     qualityTitle: 'Nothing better quality', qualityWhy: 'Your product is {s}/100: no comparable product sold near you has a better score.', qualityWhyNoScore: 'No comparable product sold near you has a better score than yours.',

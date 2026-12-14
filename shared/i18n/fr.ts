@@ -130,6 +130,7 @@ export const fr = {
     retry: 'Réessayer',
   },
   avail: { observed: 'Relevé chez {s}, le {d}', chain: 'Chez {c}', listed: 'Vendu en France, magasin non vérifié', unknown: 'Disponibilité non vérifiée' },
+  fb: { open: 'Donner mon avis', openSub: 'Une idée, un bug, un prix faux : on lit tout', product: 'Un prix faux ou un souci sur ce produit ?', title: 'Votre avis', kinds: 'Sujet', idea: 'Idée', bug: 'Bug', price: 'Prix faux', other: 'Autre', label: 'Votre message', ph: 'Dites-nous ce qui vous aiderait, ce qui ne marche pas, ou le bon prix et le magasin.', anon: 'Anonyme : seul votre message est envoyé (et le produit, si vous êtes sur sa fiche). Pour une réponse, écrivez à bonjourmieuxmanger@gmail.com.', send: 'Envoyer', thanks: 'Merci ! Votre message nous est bien parvenu.', error: 'Envoi impossible pour l\'instant, réessayez.', close: 'Fermer' },
   flagcat: { btn: 'Mauvaise catégorie ?', thanks: 'Merci, nous allons vérifier la catégorie de ce produit.' },
   emptyAlt: {
     qualityTitle: 'Rien de meilleure qualité', qualityWhy: 'Votre produit a déjà {s}/100 : aucun produit comparable en vente près de chez vous n\'a une meilleure note.', qualityWhyNoScore: 'Aucun produit comparable en vente près de chez vous n\'a une meilleure note que le vôtre.',

@@ -12,6 +12,7 @@ import { routes, useNav } from '../nav';
 import SaveButton from '../SaveButton';
 import { toast } from '../toast';
 import Where from '../Where';
+import { FeedbackModal } from '../Feedback';
 import DesktopQRBanner from '../DesktopQRBanner';
 import { countScan } from '../account';
 import { cachedAlternatives, fetchAlternatives, hasAlternatives } from '../alternatives';
@@ -44,7 +45,7 @@ export default function Product({ barcode: barcodeProp, onBack }: { barcode?: st
   const estimates = useProfile((s) => s.estimates);
   const country = useProfile((s) => s.country);
   const hist = useHistory();
-  const [d, setD] = useState<any>(() => (barcode ? readCache(prodKey(barcode, estimates, getStrict()), PRODUCT_CACHE_MS) : null)), [err, setErr] = useState<{ kind: 'notfound' | 'notfood' | 'invalid' | 'server' | 'network' | 'rate' | 'auth'; msg: string } | null>(null), [attempt, setAttempt] = useState(0), [offline, setOffline] = useState(false), [sheet, setSheet] = useState<string | null>(null), autoTries = useRef(0);
+  const [d, setD] = useState<any>(() => (barcode ? readCache(prodKey(barcode, estimates, getStrict()), PRODUCT_CACHE_MS) : null)), [err, setErr] = useState<{ kind: 'notfound' | 'notfood' | 'invalid' | 'server' | 'network' | 'rate' | 'auth'; msg: string } | null>(null), [attempt, setAttempt] = useState(0), [offline, setOffline] = useState(false), [sheet, setSheet] = useState<string | null>(null), [fb, setFb] = useState(false), autoTries = useRef(0);
   useEffect(() => {
     if (!barcode) return;
     setD(readCache(prodKey(barcode, estimates, getStrict()), PRODUCT_CACHE_MS)); setErr(null); setOffline(false);   // the scan peek's answer shows at once while this refetches
@@ -242,6 +243,8 @@ export default function Product({ barcode: barcodeProp, onBack }: { barcode?: st
         <a target="_blank" rel="noreferrer" href={`https://world.openfoodfacts.org/product/${p.id}`}>{t('product.correct')}</a>
       </Collapsible>
       <p className="mut sm" style={{ textAlign: 'center', margin: '4px 0 0' }}><a href="#" onClick={(e) => { e.preventDefault(); haptic('tap'); api.flagCategory(p.id).then(() => toast(t('flagcat.thanks'))).catch(() => undefined); }}>{t('flagcat.btn')}</a></p>
+      <p className="mut sm" style={{ textAlign: 'center', margin: '4px 0 0' }}><a href="#" onClick={(e) => { e.preventDefault(); setFb(true); }}>{t('fb.product')}</a></p>
+      {fb && <FeedbackModal barcode={p.id} kind="price" onClose={() => setFb(false)} />}
 
       <p className="brandsign"><Brand size={18} /><span>{t('brand.tagline')}</span></p>
 

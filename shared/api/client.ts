@@ -167,6 +167,10 @@ export class MieuxAPI {
     const response = await this.client.post('/newsletter', { email, consent });
     return response.data;
   }
+  async sendFeedback(body: { kind: string; message: string; barcode?: string; path?: string; version?: string }) {
+    const response = await this.client.post('/feedback', body);
+    return response.data;
+  }
   async unsubscribeNews(email: string, token: string) {
     const response = await this.client.delete('/newsletter', { params: { email, token } });
     return response.data;

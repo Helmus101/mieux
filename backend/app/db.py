@@ -122,6 +122,19 @@ class PriceObservation(Base):  # confirmed prices *paid by the user*; not shop s
     source = Column(String, default="user_receipt")
 
 
+class Feedback(Base):
+    """A message sent from the in-app feedback form. No session id or address is kept: only the text, an optional product and the screen."""
+    __tablename__ = "feedback"
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    kind = Column(String, nullable=False)          # idea | bug | price | other
+    message = Column(String, nullable=False)
+    barcode = Column(String, nullable=True)
+    path = Column(String, nullable=True)
+    version = Column(String, nullable=True)
+    lang = Column(String, nullable=True)
+    created_at = Column(DateTime, default=now, index=True)
+
+
 class Subscriber(Base):
     """An email left on purpose (ticked consent box) to hear about Mieux news. Nothing else is stored with it."""
     __tablename__ = "subscribers"

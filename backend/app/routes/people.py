@@ -112,6 +112,43 @@ def newsletter_list(request: Request, x_admin_key: Optional[str] = Header(None),
     return {"count": len(rows), "subscribers": [{"email": r.email, "lang": r.lang, "country": r.country, "at": r.consent_at.isoformat() if r.consent_at else None, "unsubscribe_token": _unsub_token(r.email)} for r in rows]}
 
 
+class FeedbackIn(BaseModel):
+    kind: str = "other"
+    message: str
+    barcode: Optional[str] = None
+    path: Optional[str] = None
+    version: Optional[str] = None
+
+
+_KINDS = {"idea", "bug", "price", "other"}
+_BARCODE = re.compile(r"^[0-9]{6,14}$")
+
+
+@router.post("/v1/feedback")
+@limiter.limit("5/minute")
+def feedback_send(request: Request, body: FeedbackIn, s: Session = Depends(get_db), lang: str = Depends(lang_of)):
+    """The in-app feedback form. Stores the text only (no session id, no address), so it cannot be traced back to a person."""
+    msg = body.message.strip()
+    if not 3 <= len(msg) <= 2000:
+        raise HTTPException(422, "Message must be 3 to 2000 characters")
+    s.add(db.Feedback(kind=body.kind if body.kind in _KINDS else "other", message=msg,
+                      barcode=body.barcode if body.barcode and _BARCODE.match(body.barcode) else None,
+                      path=(body.path or "")[:200] or None, version=(body.version or "")[:40] or None, lang=lang))
+    s.commit()
+    return {"ok": True}
+
+
+@router.get("/v1/admin/feedback")
+@limiter.limit("10/minute")
+def feedback_list(request: Request, x_admin_key: Optional[str] = Header(None), s: Session = Depends(get_db)):
+    """Feedback messages, newest first: closed (404) unless ADMIN_KEY is set and sent as X-Admin-Key."""
+    if not admin_ok(x_admin_key):
+        raise HTTPException(404, "Not found")
+    rows = s.query(db.Feedback).order_by(db.Feedback.created_at.desc()).limit(500).all()
+    return {"count": len(rows), "feedback": [{"kind": r.kind, "message": r.message, "barcode": r.barcode, "path": r.path, "version": r.version, "lang": r.lang,
+                                              "at": r.created_at.isoformat() if r.created_at else None} for r in rows]}
+
+
 @router.get("/v1/admin/aggregate-totals")
 @limiter.limit("10/minute")
 def aggregate_totals(request: Request, x_admin_key: Optional[str] = Header(None)):

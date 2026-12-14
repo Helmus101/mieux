@@ -4,6 +4,7 @@ import { clearAll } from '@shared/storage';
 import { wipeLocalData } from '../wipe';
 import { countingOff, setCounting } from '../usage';
 import { NewsModal, newsState } from '../NewsSignup';
+import { FeedbackModal } from '../Feedback';
 import { useProfile, useHistory } from '@shared/stores';
 import { useState } from 'react';
 import { Screen, NavBar, LargeTitle, Section, Chips, Chip, Group, Cell, Segmented, Confirm } from '../ui';
@@ -16,7 +17,7 @@ export default function Profile() {
   const hist = useHistory();
   const [, setTick] = useState(0);
   const exp = async () => { const d = { server: await api.exportData().catch(() => null), device: hist.exportAll(), zone: p.zone }; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(d, null, 1)], { type: 'application/json' })); a.download = 'mieux-donnees.json'; a.click(); };
-  const [askErase, setAskErase] = useState(false), [news, setNews] = useState(false);
+  const [askErase, setAskErase] = useState(false), [news, setNews] = useState(false), [fb, setFb] = useState(false);
   const erase = async () => { await api.deleteAccount().catch(() => undefined); hist.clear(); clearAll(); p.reset(); await wipeLocalData(); location.href = '/'; };
   return (
     <Screen>
@@ -36,6 +37,7 @@ export default function Profile() {
       <Section title={t('profile.restrictions')}><Chips>{['gluten', 'milk', 'peanuts', 'nuts'].map((a) => <Chip key={a} on={p.allergens.includes(a)} onPress={() => p.toggleAllergen(a)}>{t('diets.' + a)}</Chip>)}</Chips><p className="mut sm">{t('onboarding.allergyNote')}</p></Section>
       <Section title={t('profile.contactTitle')}>
         <Group>
+          <Cell onPress={() => setFb(true)} chevron><div>{t('fb.open')}</div><div className="mut sm">{t('fb.openSub')}</div></Cell>
           {!isInstalled() && <Cell onPress={openInstall} chevron>{t('pwa.profile')}</Cell>}
           <Cell onPress={() => { window.location.href = `mailto:bonjourmieuxmanger@gmail.com?subject=${encodeURIComponent(t('profile.contactSubject'))}`; }} chevron>
             <div>{t('profile.contact')}</div><div className="mut sm">{t('profile.contactSub')} · bonjourmieuxmanger@gmail.com</div>
@@ -55,6 +57,7 @@ export default function Profile() {
         </Group>
       </Section>
       {news && <NewsModal onClose={() => setNews(false)} />}
+      {fb && <FeedbackModal onClose={() => setFb(false)} />}
       <Confirm open={askErase} onClose={() => setAskErase(false)} onConfirm={erase} title={t('profile.erase')} action={t('profile.erase')}>{t('profile.eraseConfirm')}</Confirm>
       <p className="about-credit">{t('brand.credit')}<br />Mieux {APP_VERSION}</p>
     </Screen>
