@@ -1,10 +1,10 @@
 // Microsoft Clarity (session replay and heatmaps), loaded ONLY after the person says yes. French law (CNIL) requires consent
 // before recording a session. The script never loads without an id and a "yes"; "no" is remembered and never asked again.
-// The project id is public (it ships in every page that uses Clarity); set it in Vercel as VITE_CLARITY_ID.
+// The project id is public (it ships in every page that uses Clarity); VITE_CLARITY_ID overrides it.
 import { useState } from 'react';
 import { t } from '@shared/i18n';
 
-const ID: string = (import.meta.env.VITE_CLARITY_ID as string | undefined)?.trim() ?? '';
+const ID: string = (import.meta.env.VITE_CLARITY_ID as string | undefined)?.trim() || 'zsza9hwlhy';
 const KEY = 'mx_clarity';   // 'yes' | 'no'
 const choice = () => { try { return localStorage.getItem(KEY); } catch { return null; } };
 
