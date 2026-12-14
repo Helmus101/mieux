@@ -3,22 +3,26 @@ import { t, setLocale } from '@shared/i18n';
 import { clearAll } from '@shared/storage';
 import { wipeLocalData } from '../wipe';
 import { countingOff, setCounting } from '../usage';
-import { clarityAvailable, clarityChoice, setClarity } from '../clarity';
 import { NewsModal, newsState } from '../NewsSignup';
 import { FeedbackModal } from '../Feedback';
 import { useProfile, useHistory } from '@shared/stores';
 import { useState } from 'react';
-import { Screen, NavBar, LargeTitle, Section, Chips, Chip, Group, Cell, Segmented, Confirm } from '../ui';
-import { COUNTRIES, type Country } from '@shared/chains';
+import { Screen, NavBar, LargeTitle, Section, Chips, Chip, Group, Cell, Segmented, Confirm, ChainLogo } from '../ui';
+import { COUNTRIES, chainsFor, type Country } from '@shared/chains';
 import { isInstalled, openInstall } from '../install';
 import { APP_VERSION } from '../report';
+
+// Diet and allergen settings are hidden during the pilot (saved choices still apply). Set to true to bring them back.
+const SHOW_DIET = false;
 
 export default function Profile() {
   const p = useProfile();
   const hist = useHistory();
   const [, setTick] = useState(0);
   const exp = async () => { const d = { server: await api.exportData().catch(() => null), device: hist.exportAll(), zone: p.zone }; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(d, null, 1)], { type: 'application/json' })); a.download = 'mieux-donnees.json'; a.click(); };
-  const [askErase, setAskErase] = useState(false), [news, setNews] = useState(false), [fb, setFb] = useState(false);
+  const [askErase, setAskErase] = useState(false), [news, setNews] = useState(false), [fb, setFb] = useState(false), [allShops, setAllShops] = useState(false);
+  const shops = chainsFor(p.country), mine = (p.chains ?? []).filter((id) => shops.some((c) => c.id === id));
+  const shown = allShops ? shops : shops.filter((c, i) => i < 9 || mine.includes(c.id));
   const erase = async () => { await api.deleteAccount().catch(() => undefined); hist.clear(); clearAll(); p.reset(); await wipeLocalData(); location.href = '/'; };
   return (
     <Screen>
@@ -34,8 +38,15 @@ export default function Profile() {
         {COUNTRIES.length > 1 && <Segmented value={p.country ?? 'FR'} onChange={(k) => p.setCountry(k as Country)} options={COUNTRIES.map((c) => ({ key: c, label: t('country.' + c) }))} />}
         {p.country === 'US' && <p className="mut sm">{t('country.usNote')}</p>}
       </Section>}
+      <Section title={t('shops.title')}>
+        <Chips>{shown.map((c) => <Chip key={c.id} on={mine.includes(c.id)} onPress={() => p.toggleChain(c.id)}><span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><ChainLogo id={c.id} name={c.name} size={20} />{c.name}</span></Chip>)}
+          {shown.length < shops.length && <Chip onPress={() => setAllShops(true)}>{t('shops.more', { n: shops.length - shown.length })}</Chip>}</Chips>
+        <p className="mut sm">{mine.length ? t('shops.some', { n: mine.length }) : t('shops.none')}{mine.length > 0 && <> · <a href="#" onClick={(e) => { e.preventDefault(); p.setChains([]); }}>{t('shops.clear')}</a></>}</p>
+      </Section>
+      {SHOW_DIET && <>
       <Section title={t('profile.diet')}><Segmented value={p.diet} onChange={(k) => p.setDiet(k as 'omnivore' | 'vegetarian' | 'vegan')} options={(['omnivore', 'vegetarian', 'vegan'] as const).map((d) => ({ key: d, label: t('diets.' + d) }))} /></Section>
       <Section title={t('profile.restrictions')}><Chips>{['gluten', 'milk', 'peanuts', 'nuts'].map((a) => <Chip key={a} on={p.allergens.includes(a)} onPress={() => p.toggleAllergen(a)}>{t('diets.' + a)}</Chip>)}</Chips><p className="mut sm">{t('onboarding.allergyNote')}</p></Section>
+      </>}
       <Section title={t('profile.contactTitle')}>
         <Group>
           <Cell onPress={() => setFb(true)} chevron><div>{t('fb.open')}</div><div className="mut sm">{t('fb.openSub')}</div></Cell>
@@ -50,7 +61,6 @@ export default function Profile() {
           <Cell onPress={exp} chevron>{t('profile.export')}</Cell>
           <Cell onPress={() => setAskErase(true)}><span style={{ color: 'var(--bad)' }}>{t('profile.erase')}</span></Cell>
           <Cell onPress={() => { setCounting(countingOff()); location.reload(); }}>{t(countingOff() ? 'profile.countOn' : 'profile.countOff')}</Cell>
-          {clarityAvailable() && <Cell onPress={() => { setClarity(clarityChoice() !== 'yes'); setTick((n) => n + 1); }}>{t(clarityChoice() === 'yes' ? 'clarity.off' : 'clarity.on')}</Cell>}
           <Cell onPress={() => setNews((v) => !v)} chevron>{t(newsState() ? 'profile.newsOn' : 'profile.newsOff')}</Cell>
           <Cell onPress={() => { location.href = '/confidentialite'; }} chevron>{t('profile.privacy')}</Cell>
           <Cell onPress={() => { location.href = '/cgu'; }} chevron>{t('profile.terms')}</Cell>

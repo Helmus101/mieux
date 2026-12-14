@@ -131,7 +131,8 @@ export const en = {
     retry: 'Retry',
   },
   avail: { observed: 'Observed at {s} on {d}', chain: 'At {c}', listed: 'Listed in France, shop unverified', unknown: 'Availability not verified' },
-  clarity: { title: 'Help us improve Mieux?', body: 'With your consent, we record your taps and scrolls in the app (Microsoft Clarity) to see what is hard to use. What you type is masked. You can change your mind in Profile.', more: 'Learn more', yes: 'I agree', no: 'No thanks', on: 'Allow session recording (Clarity)', off: 'Stop session recording (Clarity)' },
+  shops: { title: 'My supermarkets', more: '+ {n} more', none: 'None chosen: alternatives come from every chain.', some: 'Alternatives only come from your {n} chain(s).', clear: 'Clear all' },
+  clarity: { title: 'Help us improve Mieux?', body: 'With your consent, we record your taps and scrolls in the app (Microsoft Clarity) to see what is hard to use. What you type is masked. You can change your mind in Privacy.', more: 'Learn more', yes: 'I agree', no: 'No thanks', on: 'Allow session recording (Clarity)', off: 'Stop session recording (Clarity)' },
   fb: { open: 'Send feedback', openSub: 'An idea, a bug, a wrong price: we read everything', product: 'Wrong price or a problem with this product?', title: 'Your feedback', kinds: 'Topic', idea: 'Idea', bug: 'Bug', price: 'Wrong price', other: 'Other', label: 'Your message', ph: 'Tell us what would help, what is broken, or the right price and the store.', anon: 'Anonymous: only your message is sent (and the product, if you are on its page). For a reply, write to bonjourmieuxmanger@gmail.com.', send: 'Send', thanks: 'Thanks! Your message reached us.', error: 'Could not send right now, try again.', close: 'Close' },
   flagcat: { btn: 'Wrong category?', thanks: 'Thanks, we will check this product\'s category.' },
   emptyAlt: {

@@ -49,7 +49,7 @@ export const Muted = ({ children }: { children: ReactNode }) => <div className="
 export function Button({ children, onPress, primary, danger, small, plain, disabled }: { children: ReactNode; onPress?: () => void; primary?: boolean; danger?: boolean; small?: boolean; plain?: boolean; disabled?: boolean }) {
   return <button className={'btn' + (primary ? ' primary' : '') + (danger ? ' danger' : '') + (small ? ' sm' : '') + (plain ? ' plain' : '')} disabled={disabled} onClick={() => { haptic(); onPress?.(); }}>{children}</button>;
 }
-export const Chip = ({ children, on, onPress }: { children: ReactNode; on?: boolean; onPress: () => void }) => <button className={'chip' + (on ? ' on' : '')} onClick={() => { haptic('select'); onPress(); }}>{children}</button>;
+export const Chip = ({ children, on, onPress }: { children: ReactNode; on?: boolean; onPress: () => void }) => <button type="button" aria-pressed={on ?? false} className={'chip' + (on ? ' on' : '')} onClick={() => { haptic('select'); onPress(); }}>{children}</button>;
 export const Chips = ({ children }: { children: ReactNode }) => <div className="chips">{children}</div>;
 export const Pill = ({ children, tone }: { children: ReactNode; tone?: 'w' | 'b' | 'g' }) => <span className={'pill' + (tone ? ' ' + tone : '')}>{children}</span>;
 
