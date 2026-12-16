@@ -29,7 +29,7 @@ from it would only echo the quality score.
 
 A promotion is not a product's price: an Open Prices observation marked `price_is_discounted` counts only through its
 `price_without_discount` (kept by `import_prices_dump` from 2026-12-14), otherwise it is a sighting with no price; zero prices are
-ignored (`OpenPricesClient._regular`). Before this, promos pulled 1,631 product averages down by a median 6 %.
+ignored (`OpenPricesClient._regular`). Before this, promos pulled 1,631 product averages down by a median 6 %. The web price search (`webprice.py`) asks for the regular price too: a promo-only result counts as not found (prices it cached before 2026-12-16 were not re-checked). Live `op_local.db` re-imported with regular prices on 2026-12-16 (backup `/data/op_local.db.bak_20261216`).
 
 ## Users and markets
 

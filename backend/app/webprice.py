@@ -38,7 +38,7 @@ PROMPT = (
     "Trouve le prix actuel en euros de ce produit alimentaire en France (en supermarché, drive, magasin bio, ou boutique en ligne française). "
     "Produit : {name}{brand}. Code-barres : {ean}. Format : {size}.\n"
     "Réponds UNIQUEMENT par un objet JSON : {{\"price_eur\": nombre, \"pack_size\": \"ex. 500 g\", \"store\": \"nom du magasin ou site\", \"found\": true}}. "
-    "Si tu trouves le prix de ce produit pour ce format exact, donne-le. N'utilise jamais le prix d'un autre format. Si vraiment aucun prix n'existe pour ce format, réponds {{\"found\": false}}."
+    "Si tu trouves le prix de ce produit pour ce format exact, donne-le. N'utilise jamais le prix d'un autre format. Donne toujours le prix normal, jamais un prix promotionnel, barré, remisé ou en lot : si seul un prix en promotion est visible, donne le prix habituel affiché à côté, sinon réponds {{\"found\": false}}. Si vraiment aucun prix n'existe pour ce format, réponds {{\"found\": false}}."
 )
 
 last_error: Optional[str] = None
