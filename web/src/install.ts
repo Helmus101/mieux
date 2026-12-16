@@ -39,3 +39,29 @@ export const wantsLanding = () => {
   if (typeof window === 'undefined' || (isPhone() && isInstalled())) return false;
   return window.location.pathname === '/' && !new URLSearchParams(window.location.search).has('app');
 };
+
+/** Which browser the phone is using: the exact steps to add the app differ (and an in-app browser, like Facebook's, cannot install at all). */
+export type Browser = 'inapp' | 'safari' | 'chrome' | 'samsung' | 'firefox' | 'edge' | 'other';
+export function browser(): Browser {
+  if (typeof navigator === 'undefined') return 'other';
+  const ua = navigator.userAgent;
+  if (/FBAN|FBAV|FB_IAB|Instagram|Snapchat|TikTok|musical_ly|MicroMessenger|Line\/|Twitter|LinkedInApp|Pinterest|; wv\)/i.test(ua)) return 'inapp';
+  if (/EdgA|EdgiOS|Edg\//.test(ua)) return 'edge';
+  if (/SamsungBrowser/i.test(ua)) return 'samsung';
+  if (/Firefox|FxiOS/i.test(ua)) return 'firefox';
+  if (/CriOS|Chrome/i.test(ua)) return 'chrome';
+  if (/Safari/i.test(ua)) return 'safari';
+  return 'other';
+}
+
+// Chrome-family browsers on Android can install with one tap: the browser offers the prompt once, and it is kept here for the first-run guide.
+interface InstallEvent extends Event { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> }
+let deferred: InstallEvent | null = null;
+if (typeof window !== 'undefined') window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferred = e as InstallEvent; });
+export const canInstallNatively = () => deferred !== null;
+export async function installNatively(): Promise<boolean> {
+  if (!deferred) return false;
+  const ev = deferred; deferred = null;
+  await ev.prompt();
+  return (await ev.userChoice.catch(() => null))?.outcome === 'accepted';
+}

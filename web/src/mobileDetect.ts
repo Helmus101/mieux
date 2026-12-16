@@ -15,3 +15,11 @@ export const getAppUrl = () => {
   const site = (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_SITE_URL || 'https://mieuxmanger.vercel.app';
   return (local ? site : origin) + '/app';
 };
+
+/** A phone: the only device the app is made for. Laptops, desktops and tablets (an iPad can report itself as a Mac) are not phones. */
+export const isPhone = () => {
+  const ua = navigator.userAgent;
+  if (/iPad|Tablet/i.test(ua)) return false;
+  if (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1) return false;   // iPadOS asks for the desktop site by default
+  return /iPhone|iPod|Android.+Mobile|Windows Phone|BlackBerry|IEMobile|Opera Mini/i.test(ua);
+};

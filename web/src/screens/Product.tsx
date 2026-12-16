@@ -13,7 +13,6 @@ import SaveButton from '../SaveButton';
 import { toast } from '../toast';
 import Where from '../Where';
 import { FeedbackModal } from '../Feedback';
-import DesktopQRBanner from '../DesktopQRBanner';
 import { countScan } from '../account';
 import { cachedAlternatives, fetchAlternatives, hasAlternatives } from '../alternatives';
 import { PRODUCT_CACHE_MS, prodKey, readCache, writeCache } from '../swr';
@@ -260,7 +259,6 @@ export default function Product({ barcode: barcodeProp, onBack }: { barcode?: st
           : <><p className="mut">{t('add.unknown')}</p><a target="_blank" rel="noreferrer" href="https://food.ec.europa.eu/food-safety/food-improvement-agents/additives/database_en">{t('add.euDb')}</a></>}
         <Button onPress={() => setSheet(null)}>{t('common.done')}</Button>
       </Sheet>
-      <DesktopQRBanner />
     </Screen>
   );
 }

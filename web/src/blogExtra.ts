@@ -106,4 +106,91 @@ export const EXTRA_POSTS: Record<string, BlogBody> = {
       <p>Utilisez les labels pour ce qu'ils garantissent (production, origine), puis lisez la composition pour la santé et le prix au 100 g pour le budget. Un produit peut cumuler un bon label et une mauvaise note nutritionnelle, et inversement.</p>
 `,
   },
+
+  'gouter-enfants-choisir': {
+    title: 'Le goûter des enfants : quoi choisir au rayon',
+    date: '16 décembre 2026',
+    category: 'Famille',
+    content: `
+      <p>Biscuits, céréales, compotes, yaourts : le rayon goûter est celui où les emballages parlent le plus fort. Voici comment trier en quelques secondes, sans culpabiliser et sans passer une heure au supermarché.</p>
+
+      <h2>1. Regardez les sucres, au 100 g</h2>
+      <p>Deux paquets de tailles différentes ne se comparent qu'au 100 g. Sur le tableau nutritionnel, la ligne « dont sucres » dit combien de sucre contient le produit, qu'il vienne du lait, des fruits ou du sucre ajouté. Entre deux céréales ou deux biscuits qui se ressemblent, prenez celui qui en contient le moins.</p>
+
+      <h2>2. Le plus simple est souvent le meilleur</h2>
+      <p>Un yaourt nature auquel on ajoute un fruit ou un peu de confiture contient en général moins de sucre qu'un yaourt aromatisé. Une compote « sans sucres ajoutés » se compare à une compote classique sur la ligne des sucres, pas sur le mot de l'étiquette. Les produits courts, avec des ingrédients que l'on reconnaît, sont de bons points de départ.</p>
+
+      <h2>3. Méfiez-vous des promesses sur l'avant du paquet</h2>
+      <p>« Source de vitamines », « avec des céréales complètes », « 0 % de colorants » : ces mentions décrivent un détail, pas le produit entier. Retournez le paquet et lisez le tableau et la liste d'ingrédients. Notre guide pour <a href="/blog/lire-liste-ingredients">lire une liste d'ingrédients en 30 secondes</a> donne les quatre points à regarder.</p>
+
+      <h2>4. Comparez les prix aussi</h2>
+      <p>Le rayon enfants est souvent plus cher au kilo, parce que le paquet est petit ou la mascotte coûte cher. Regardez le prix au kilo et testez la version de la même catégorie : un produit plus simple peut être aussi bon pour moins cher. Pour aller plus loin : <a href="/blog/prix-au-kilo-comparer">le prix au kilo, le réflexe qui change le ticket de caisse</a>.</p>
+
+`,
+  },
+  'marque-distributeur-ou-grande-marque': {
+    title: 'Marque distributeur ou grande marque : comparer sans a priori',
+    date: '15 décembre 2026',
+    category: 'Budget',
+    content: `
+      <p>« Pas cher, donc pas bon » ou « cher, donc meilleur » : deux idées reçues qui coûtent de l'argent. Au rayon, le prix ne dit presque rien de la qualité d'un produit. Voici comment le vérifier vous-même.</p>
+
+      <h2>Ce que le prix ne dit pas</h2>
+      <p>Le prix d'un produit paie sa fabrication, mais aussi la publicité, l'emballage, la distribution et la marge du magasin. Une grande marque et une marque distributeur peuvent avoir des compositions très proches, ou très différentes : il n'y a pas de règle. La seule façon de le savoir est de comparer les étiquettes.</p>
+
+      <h2>Les trois lignes à comparer</h2>
+      <ul>
+        <li><strong>La liste d'ingrédients :</strong> plus courte et plus lisible est en général préférable.</li>
+        <li><strong>Le tableau nutritionnel, au 100 g :</strong> sucres, graisses saturées, sel.</li>
+        <li><strong>Le prix au kilo ou au litre :</strong> pas le prix du paquet.</li>
+      </ul>
+      <p>Il arrive qu'un produit moins cher soit mieux noté que le produit habituel. Il arrive aussi l'inverse : c'est pour cela qu'il faut regarder au cas par cas, sans préjugé dans un sens ou dans l'autre.</p>
+
+      <h2>Garder ce qui vaut son prix</h2>
+      <p>Comparer ne veut pas dire tout remplacer. Si une marque vous plaît et que son étiquette est bonne, gardez-la. Si un équivalent du même rayon est mieux noté et moins cher, vous le saurez avant de payer, et c'est cela qui compte.</p>
+
+`,
+  },
+  'promotions-prix-habituel': {
+    title: 'Promotions : comment ne pas se faire piéger',
+    date: '12 décembre 2026',
+    category: 'Budget',
+    content: `
+      <p>Un prix barré, un « lot de 3 », un « -30 % » : une promotion attire l'œil, mais elle n'est pas toujours une bonne affaire. Quatre réflexes pour savoir si c'est le cas.</p>
+
+      <h2>1. Comparez le prix habituel</h2>
+      <p>Une promotion est une réduction sur un prix normal. Si vous ne connaissez pas le prix habituel, vous ne pouvez pas savoir si la réduction est réelle. C'est la base de toute comparaison honnête : on compare des prix normaux, pas des prix promotionnels.</p>
+
+      <h2>2. Regardez le prix au kilo de la promotion</h2>
+      <p>Un lot ou un format plus gros n'est pas forcément moins cher au kilo. Calculez le prix au kilo (ou lisez-le sur l'étiquette du rayon) et comparez avec le format habituel et avec le produit voisin.</p>
+
+      <h2>3. N'achetez pas plus que vous n'allez consommer</h2>
+      <p>Un produit en promotion que l'on jette n'a rien fait économiser. Pour les produits frais, regardez la date limite avant de prendre un lot.</p>
+
+      <h2>4. Une promotion ne change pas la composition</h2>
+      <p>Un produit médiocre à moitié prix reste un produit médiocre. Regardez sa composition comme d'habitude : la <a href="/blog/lire-liste-ingredients">liste d'ingrédients</a> et le tableau nutritionnel au 100 g.</p>
+
+`,
+  },
+  'allergies-famille-etiquettes': {
+    title: 'Allergies à la maison : lire les étiquettes sans se tromper',
+    date: '10 décembre 2026',
+    category: 'Santé',
+    content: `
+      <p>Quand quelqu'un à la maison est allergique, lire l'étiquette n'est pas un détail : c'est une habitude à garder à chaque achat. Voici ce qu'il faut savoir.</p>
+
+      <h2>Les 14 allergènes à déclaration obligatoire</h2>
+      <p>En Europe, 14 allergènes doivent être signalés dans la liste d'ingrédients, par exemple en gras : céréales contenant du gluten, crustacés, œufs, poisson, arachides, soja, lait, fruits à coque, céleri, moutarde, graines de sésame, sulfites, lupin et mollusques.</p>
+
+      <h2>« Peut contenir des traces »</h2>
+      <p>Cette mention indique un risque de contamination à l'usine. Elle est volontaire : son absence ne garantit pas qu'il n'y a aucun risque. Si l'allergie est sévère, demandez conseil à votre médecin ou allergologue sur la conduite à tenir.</p>
+
+      <h2>Relire à chaque achat</h2>
+      <p>Les recettes changent, et deux versions d'un même produit peuvent différer d'un lot ou d'un format à l'autre. Relire l'étiquette à chaque fois est le seul moyen sûr.</p>
+
+      <h2>Les produits sans emballage</h2>
+      <p>Pain, viennoiseries, plats à emporter : les informations sur les allergènes doivent être disponibles auprès du vendeur. Demandez-les, ne les devinez pas.</p>
+
+`,
+  },
 };
