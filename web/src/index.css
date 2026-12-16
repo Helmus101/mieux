@@ -1047,3 +1047,61 @@ h2{margin:40px 0 12px}
 .empty .empty-text{margin:16px 0 0}
 .empty .empty-title+.empty-code{margin-top:20px}
 .empty-title{margin-top:0}
+
+/* Scan preview: the product at a glance. Name in full, two score tiles, one clear way in. */
+.peek{padding:16px;gap:14px;border-radius:24px}
+.peek-top{align-items:flex-start;gap:14px;padding-right:0}
+.peek img{width:64px;height:64px;border-radius:14px}
+.peek-main{gap:2px;padding-top:2px}
+.peek-main b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:17px;line-height:1.22;letter-spacing:-.015em}
+.peek-main .mut{font-size:14px}
+.peek-scores{gap:10px}
+.peek-scores>div,.peek-scores>div+div{background:var(--fill);border-radius:16px;padding:12px 14px;border-left:0;gap:1px}
+.peek-n{font-family:var(--display);font-stretch:76%;font-variation-settings:"wdth" 76;font-weight:800;font-size:40px;line-height:.95;letter-spacing:-.01em}
+.peek-n i{font-family:var(--f,system-ui);font-stretch:100%;font-variation-settings:normal}
+.peek-cap{font-size:12px;letter-spacing:0;text-transform:none;font-weight:600}
+.peek-cta{display:flex;align-items:center;justify-content:center;gap:4px;min-height:48px;border-radius:999px;background:var(--accent);color:var(--accent-ink);font-weight:600;font-size:16px}
+.peek-fail{display:flex;align-items:center;gap:14px;padding:6px 0}
+.peek-fail b{font-size:17px}
+.peek-grip{display:none}
+.peek-fail{display:flex;flex-direction:column;align-items:stretch;gap:14px;padding:0}
+.peek-fail-top{display:flex;align-items:center;gap:14px}
+.peek-fail-top>div{display:flex;flex-direction:column;gap:2px;min-width:0}
+.peek-fail-top b{font-size:19px;letter-spacing:-.015em;line-height:1.2}
+.peek-fail-ico{flex:none;display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:var(--fill);color:var(--ink)}
+.peek-fail-code{align-self:flex-start;padding:5px 12px;border-radius:999px;background:var(--fill);font-weight:600;font-size:14px;letter-spacing:.04em}
+.peek .peek-cta{border:0;font:inherit;font-weight:600;font-size:16px;cursor:pointer;width:100%}
+
+.peek-chev{flex:none;align-self:center;color:var(--mut);margin-left:-4px}
+.peek:active .peek-chev{color:var(--ink)}
+
+/* Alternatives page: the product you replace as one quiet tile, calmer weights line, results that lead with the price and the saving. */
+.asub{margin:14px 0 16px; padding:12px 16px; background:var(--surface); border-radius:16px; font-size:14px; line-height:1.4; color:var(--mut)}
+.asub-k{display:block; font-size:12px; font-weight:600; letter-spacing:0; color:var(--mut); margin-bottom:2px}
+.asub .asub-k+*{color:var(--ink)}
+.aprof{margin:12px 2px 0; font-size:13px; line-height:1.4}
+.chainfilter{margin:14px 0 18px}
+.agrid{gap:14px; margin-top:16px}
+.acard{padding:14px; gap:16px; border-radius:24px}
+.acard .aphoto{width:96px; height:96px; border-radius:16px; background:#fff}
+.acard .abadge{top:calc(14px + 96px - 30px); left:20px}
+.acard .aname{font-size:16px; line-height:1.25; letter-spacing:-.012em; text-decoration:none}
+.acard .aq{font-size:13px}
+.acard .abrand{font-size:13px; line-height:1.35}
+.acard .aprice{align-items:center; gap:8px; margin-top:8px; flex-wrap:wrap}
+.acard .aprice b{font-size:24px; font-weight:800; text-decoration:none; letter-spacing:-.01em}
+.acard .aprice b small{font-family:var(--f,system-ui); font-stretch:100%; font-variation-settings:normal; font-size:13px; font-weight:500; color:var(--mut)}
+.acard .adiff{font-size:13px; font-weight:700; padding:3px 10px; border-radius:999px; background:color-mix(in srgb, currentColor 12%, transparent); white-space:nowrap}
+:root{--ok:#1D7A46}
+
+/* Alternatives, decluttered: one caption, tabs, results; weights as a footnote. */
+.asub{margin:6px 0 18px; padding:0; background:none; border-radius:0; font-size:15px; line-height:1.35; color:var(--ink); display:-webkit-box; -webkit-line-clamp:1; -webkit-box-orient:vertical; overflow:hidden}
+.asub-k{display:inline; font-size:inherit; font-weight:400; color:var(--mut); margin:0}
+.asub .asub-k+*{color:inherit}
+.chainfilter{margin:12px 0 4px}
+.aprof{margin:28px 4px 8px; font-size:13px; color:var(--mut); text-align:center}
+.acard .abrand{display:-webkit-box; -webkit-line-clamp:1; -webkit-box-orient:vertical; overflow:hidden}
+.acard .atext{gap:4px}
+.acard .aprice{margin-top:6px}
+.agrid{gap:12px; margin-top:20px}
+.acard .abrand{display:block; white-space:nowrap; text-overflow:ellipsis; overflow:hidden; -webkit-line-clamp:unset}

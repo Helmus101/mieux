@@ -149,7 +149,7 @@ export default function Alternatives() {
     if (e.size?.unit && r?.original_size?.unit && e.size.unit !== r.original_size.unit) return null;
     const liquid = isLiquid(e.product) || r?.original_size?.unit === 'ml';
     const fmt = (c: number) => `${c < 0 ? '−' : '+'}${formatCents(Math.abs(Math.round(c)))}`;
-    const tone = (c: number) => (Math.abs(c) < 1 ? 'var(--mut)' : c < 0 ? 'var(--accent)' : 'var(--bad)');
+    const tone = (c: number) => (Math.abs(c) < 1 ? 'var(--mut)' : c < 0 ? 'var(--ok)' : 'var(--bad)');
     if (diffBy === 'pack') {
       // FIX: Only show pack difference when sizes are equivalent, otherwise it's misleading
       if (e.pack == null || o.pack_cents == null) return null;
@@ -168,12 +168,8 @@ export default function Alternatives() {
     <Screen>
       <NavBar onBack={back} />
       <h1 className="atitle">{t('alt.title')}</h1>
-      {r?.original && (() => {
-        const o = r.original, oq = o.score?.total, ou = unitPrice(r.original_price?.per100_cents, r.original_size ? { ...r.original_size } : undefined, r.original_size?.unit === 'ml');
-        return <p className="mut asub"><span className="asub-k">{t('alt.replacing')}</span> {o.name}{o.brand && o.brand.toLowerCase() !== o.name.toLowerCase() ? ' · ' + o.brand : ''}{oq != null && <> · {t('alt.quality')} {Math.round(oq)}</>}{ou && <> · {formatCents(ou.perUnitCents)}/{ou.unit}</>}</p>;
-      })()}
+      {r?.original && <p className="asub"><span className="asub-k">{t('alt.replacing')}</span> {r.original.name}</p>}
       {!err && <Segmented value={vp} onChange={(k) => { haptic('tap'); setVp(k as typeof vp); }} options={profileOptions} />}
-      {!err && <p className="mut aprof">{t('alt.profileSub_' + vp)}</p>}
       {!none && chainOptions.length > 1 && (
         <div className="chainfilter" role="group" aria-label={t('alt.filterChain')}>
           <button type="button" className={'chainchip all' + (chain == null ? ' on' : '')} aria-pressed={chain == null} onClick={() => setChain(null)}>{t('alt.allChains')}</button>
@@ -217,9 +213,8 @@ export default function Alternatives() {
             <div className="atext">
               <div className="atop">
                 <a className="aname" href={routes.product(e.product.id)} style={{ color: 'inherit' }} onClick={(ev) => { ev.preventDefault(); ev.stopPropagation(); open(); }}>{e.product.name}</a>
-                {e.q != null && <span className="aq" title={t('alt.qualityTip')}>{t('alt.quality')} {Math.max(0, Math.min(100, Math.round(e.q)))}</span>}
               </div>
-              <div className="abrand" title={cs.map(chainName).join(', ')}>{[e.product.brand && !cs.some((id: string) => chainName(id).toLowerCase() === String(e.product.brand).toLowerCase()) ? e.product.brand : '', at].filter(Boolean).join(' · ')}</div>
+              <div className="abrand" title={cs.map(chainName).join(', ')}>{[e.q != null ? `${t('alt.quality')} ${Math.max(0, Math.min(100, Math.round(e.q)))}` : '', e.product.brand && !cs.some((id: string) => chainName(id).toLowerCase() === String(e.product.brand).toLowerCase()) ? e.product.brand : '', at].filter(Boolean).join(' · ')}</div>
               <div className="aprice">
                 {u ? <b>{e.ps_web ? '~ ' : ''}{formatCents(u.perUnitCents)}<small> /{u.unit}</small></b>
                   : e.pack != null ? <b>{e.ps_web ? '~ ' : ''}{formatCents(e.pack)}</b> : <span className="mut sm">{t('alt.noPrice')}</span>}
@@ -229,6 +224,7 @@ export default function Alternatives() {
           </article>);
       })}</div>}
       {r && !busy && !showMore && ranked.length > 3 && <Button small onPress={() => { haptic('tap'); setShowMore(true); }}>{t('alt.showMore')}</Button>}
+      {!err && r && !busy && <p className="mut aprof">{t('alt.profileSub_' + vp)}</p>}
       <Toast text={note} />
     </Screen>
   );

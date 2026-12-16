@@ -52,19 +52,26 @@ export default function ScanPeek({ code, onExpandedChange, onClose }: { code: st
   const verdict = conflict ? t('scan.peekConflict') : sc ? t('score.' + sc.band) : t('score.na');
   return (
     <>
-    <div ref={ref} className={'peek' + (expanded ? ' peek-hidden' : '')} role="button" tabIndex={0} aria-label={t('scan.peekOpen')} style={{ cursor: priceDone ? undefined : 'wait' }}
+    <div ref={ref} className={'peek' + (expanded ? ' peek-hidden' : '')} role="button" tabIndex={0} aria-label={failed ? t('scan.close') : t('scan.peekOpen')} style={{ cursor: priceDone ? undefined : 'wait' }}
       onTouchStart={(e) => { touch.current.y = e.touches[0].clientY; }} onTouchEnd={(e) => { if (p && touch.current.y - e.changedTouches[0].clientY > 36) expand(); }}
-      onClick={() => { if (p && performance.now() - lastDrag.current > 200) expand(); }} onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ') && p) { e.preventDefault(); expand(); } }}>
-      {failed ? <span className="mut">{t('scan.peekFailed')}</span> : !p ? <><Skeleton h={18} w="60%" /><Skeleton h={14} w="35%" /></> : <>
+      onClick={() => { if (performance.now() - lastDrag.current <= 200) return; if (p) expand(); else if (failed) onClose(); }} onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ') && (p || failed)) { e.preventDefault(); if (p) expand(); else onClose(); } }}>
+      {failed ? <div className="peek-fail">
+          <div className="peek-fail-top">
+            <span className="peek-fail-ico" aria-hidden><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="7" /><path d="M16.5 16.5 21 21" /></svg></span>
+            <div><b>{t('scan.peekFailed')}</b><span className="mut sm">{t('scan.peekNotIn')}</span></div>
+          </div>
+          <span className="peek-fail-code">{code}</span>
+        </div>
+        : !p ? <div aria-hidden><div className="peek-top"><Skeleton h={64} w={64} /><div className="peek-main" style={{ gap: 8 }}><Skeleton h={18} w="80%" /><Skeleton h={14} w="40%" /></div></div><div className="peek-scores" style={{ marginTop: 14 }}><Skeleton h={88} /><Skeleton h={88} /></div></div> : <>
         <div className="peek-top">
           {p.imageUrl && <img src={p.imageUrl} alt="" width={56} height={56} />}
           <div className="peek-main"><b>{p.name}</b>{p.brand && p.brand.toLowerCase() !== (p.name ?? '').toLowerCase() && <span className="mut sm">{p.brand}</span>}</div>
+          <svg className="peek-chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="m9 6 6 6-6 6" /></svg>
         </div>
         <div className="peek-scores">
           <div><span className="peek-cap">{t('score.quality')}</span><div className="peek-n" style={{ color }}>{sc ? sc.total : '–'}<i>/100</i></div><small>{verdict}</small></div>
           <div aria-live="polite" aria-busy={!priceDone}><span className="peek-cap">{t('score.value')}</span><div className="peek-n" style={{ color: pq == null ? 'var(--mut)' : pq >= 65 ? 'var(--accent)' : pq >= 40 ? 'var(--warn)' : 'var(--bad)' }}>{pq != null ? <>{pq}<i>/100</i></> : priceDone ? '–' : <span className="mini-ring" aria-hidden />}</div><small>{pq == null && priceDone && d ? t('score.pqNone') : pq == null ? t('alt.pricing') : t('score.pq')}</small></div>
         </div>
-        <span className="peek-grip" aria-hidden />
       </>}
     </div>
       {expanded && (
