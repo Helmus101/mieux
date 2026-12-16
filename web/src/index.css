@@ -993,14 +993,18 @@ html,body{background:var(--bg)}
 .btn{min-height:52px}
 .btn.primary,.hero .btn{background:var(--accent); color:var(--accent-ink)}
 /* surfaces: one soft white card on the warm ground, bigger radius, no borders */
-.card,.altcta,.twoscores,.coll{border-radius:24px}
+.card,.altcta,.twoscores{border-radius:24px}
+.coll:not(.coll+.coll){border-radius:24px 24px 0 0}
+.coll:not(:has(~ .coll)){border-radius:0 0 24px 24px}
+.coll:not(.coll+.coll):not(:has(~ .coll)){border-radius:24px}
 .cell{border-radius:0}
 input[type=text],input[type=search],input[type=email],input[type=password],input:not([type]),textarea{border-radius:14px;background:var(--fill)}
 .chip{background:var(--fill);border:0}
 /* the tab bar and nav bar are material: translucent, blurred, no hard divider */
 .tabbar{background:var(--glass);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);box-shadow:0 -.5px 0 var(--line);border-top:0}
 .back{color:var(--ink)}
-a{color:var(--ink);text-decoration:underline;text-underline-offset:3px;text-decoration-color:rgba(14,42,31,.35)}
+a{color:var(--ink);text-decoration:none}
+p a,.mut a,.sm a,li a,.legal a{text-decoration:underline;text-underline-offset:3px;text-decoration-color:rgba(14,42,31,.35)}
 .tab[aria-current=page],.tab.on,.tab.active{color:var(--ink)}
 @media (prefers-reduced-transparency:reduce){.tabbar,.navbar.scrolled{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}}
 
@@ -1011,3 +1015,17 @@ a{color:var(--ink);text-decoration:underline;text-underline-offset:3px;text-deco
 .ob-points li{font-size:17px; font-weight:500; line-height:1.4; padding-left:30px; color:var(--ink)}
 .ob-points li::before{width:10px; height:10px; top:.5em; left:4px; background:var(--accent)}
 .ob>.btn,.ob>button.primary{margin-top:20px}
+
+/* Spacing rhythm: 8 / 12 / 16 / 24 / 40. Blocks of one kind sit 12 apart, sections 40 apart, nothing touches. */
+.coll+.coll{margin-top:0}
+.agrid{gap:16px}
+.acard{padding:18px}
+h2{margin:40px 0 12px}
+.altcta{margin:32px 0 16px}
+.twoscores{margin:32px 0 12px}
+.card{margin:16px 0}
+.mut+.chips,.chips+.mut,.chips+p.mut{margin-top:16px}
+.ob .mut{margin:8px 0 0}
+.ob .mut.sm{margin-top:20px}
+.ob>.btn,.ob>button.primary{margin-top:24px}
+.brandsign{margin:56px 0 24px}
