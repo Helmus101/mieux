@@ -15,7 +15,7 @@
       "destination": "https://mieux-api.fly.dev/v1/:path*"
     },
     {
-      "source": "/(app|blog|stats|mentions-legales|confidentialite|cgu)(/.*)?",
+      "source": "/(app|blog|stats|mentions-legales|confidentialite|methode|cgu)(/.*)?",
       "destination": "/index.html"
     }
   ],

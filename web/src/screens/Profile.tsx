@@ -62,6 +62,7 @@ export default function Profile() {
           <Cell onPress={() => setAskErase(true)}><span style={{ color: 'var(--bad)' }}>{t('profile.erase')}</span></Cell>
           <Cell onPress={() => { setCounting(countingOff()); location.reload(); }}>{t(countingOff() ? 'profile.countOn' : 'profile.countOff')}</Cell>
           <Cell onPress={() => setNews((v) => !v)} chevron>{t(newsState() ? 'profile.newsOn' : 'profile.newsOff')}</Cell>
+          <Cell onPress={() => { location.href = '/methode'; }} chevron>{t('profile.method')}</Cell>
           <Cell onPress={() => { location.href = '/confidentialite'; }} chevron>{t('profile.privacy')}</Cell>
           <Cell onPress={() => { location.href = '/cgu'; }} chevron>{t('profile.terms')}</Cell>
           <Cell onPress={() => { location.href = '/mentions-legales'; }} chevron>{t('profile.legal')}</Cell>

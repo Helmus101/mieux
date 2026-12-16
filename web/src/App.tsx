@@ -132,6 +132,7 @@ export default function App() {
         <Route path="/blog" element={<Suspense fallback={null}><Blog /></Suspense>} />
         <Route path="/blog/:slug" element={<Suspense fallback={null}><BlogPost /></Suspense>} />
         <Route path="/mentions-legales" element={<Suspense fallback={null}><Legal /></Suspense>} />
+        <Route path="/methode" element={<Suspense fallback={null}><Legal /></Suspense>} />
         <Route path="/confidentialite" element={<Suspense fallback={null}><Legal /></Suspense>} />
         <Route path="/cgu" element={<Suspense fallback={null}><Legal /></Suspense>} />
         <Route path="*" element={<ToApp />} />
