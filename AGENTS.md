@@ -97,6 +97,15 @@ dry-ham rule also reads the `dried-hams` / `cured-hams` tags, and `poultry-hams`
 `taxonomy_ext.txt`: ids are given in file order, so a type inserted in the middle renumbers every later type and breaks every stored placement.
 Shipped as 1,159 placement rows with `apply_taxo_rows.py` (alt_index untouched: candidates' types are read from `off_taxo`).
 
+### Dishes named after a cold meat are not that meat (2026-12-16)
+
+Charcuterie is exempt from the general dish guard (saucisson brioché and pâté en croûte are charcuterie), so "Lardons fumés Chèvre" (a pizza),
+"Paniers jambon emmental" (a pastry) and "Jambon emmental" (a sandwich) were offered as alternatives to Herta lardons and ham. `taxorules.charc_dish()`
+now refuses a charcuterie type to a name with a dish word (tarte, galette, fougasse, préfou, croque, endives, purée…) or a sandwich/pizza/quiche/salad
+tag; "pour" keeps the ingredient. Names starting with paniers, fougasse or préfou count as dishes. Shipped as 537 placement rows (backup
+`off_taxo_bak_20261216102519`): a dish whose new type would have been cheese, biscuits or a vegetable is left unclassified instead (source
+`dish_guard`), and charcuterie platters, Apéri'croq pâté en croûte and "Tartinés" rillettes were kept as they were.
+
 ## Alternatives
 
 Criteria C1–C6, decisions and audit numbers: [docs/ALTERNATIVES_PLAN.md](docs/ALTERNATIVES_PLAN.md). The scanned

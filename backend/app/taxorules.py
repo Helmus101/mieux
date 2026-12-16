@@ -74,7 +74,7 @@ def load() -> Dict[str, Any]:
 
 # A name that starts with a dish word is that dish, not the ingredient it mentions ("Pizza 4 fromages", "Tarte au chèvre").
 # Only departments that really sell dishes (prepared meals, bakery, soups, frozen) may claim such a name.
-_DISH_START = re.compile(r"^(pizzas?|quiches?|sandwich(es)?|burgers?|salades?|gratins?|tartes?|lasagn?es?|raviolis?|croques?|wraps?|paninis?|soupes?|veloutes?|tourtes?|feuilletes?|gnocchis?|nuggets?|cordons? bleus?|hachis|plats?|assiette|bol|bowl|tacos?|kebab|sushis?|makis?|nems?|samoussas?|boulettes?|brochettes?|croquettes?|galettes? (garnie|complete)|crepes? (jambon|fromage|garnie)|poelee|risotto|paella|couscous|tajine|curry|chili|pasta|spaghettis? (a la|bolognaise|carbonara))\b")
+_DISH_START = re.compile(r"^(pizzas?|paniers? (?!de |d |garni)|fougasses?|prefous?|quiches?|sandwich(es)?|burgers?|salades?|gratins?|tartes?|lasagn?es?|raviolis?|croques?|wraps?|paninis?|soupes?|veloutes?|tourtes?|feuilletes?|gnocchis?|nuggets?|cordons? bleus?|hachis|plats?|assiette|bol|bowl|tacos?|kebab|sushis?|makis?|nems?|samoussas?|boulettes?|brochettes?|croquettes?|galettes? (garnie|complete)|crepes? (jambon|fromage|garnie)|poelee|risotto|paella|couscous|tajine|curry|chili|pasta|spaghettis? (a la|bolognaise|carbonara))\b")
 _DISH_DEPTS = {"D_26_NON_ALIMENTAIRE_ET_HORS_PERIMETRE", "D_18_PLATS_PREPARES", "D_16_BISCUITS_GATEAUX_DESSERTS", "D_22_SURGELES", "D_06_BOULANGERIE_PAINS", "D_19_SOUPES_CONSERVES", "D_24_ALIMENTS_MONDE", "D_08_PATES_RIZ_CEREALES", "D_05_ALTERNATIVES_VEGETALES", "D_02_VIANDES_VOLAILLES", "D_03_POISSONS_FRUITS_MER", "D_01_FRUITS_LEGUMES"}
 
 
@@ -96,6 +96,17 @@ _FORM = re.compile(r"\b(sirops?|boissons?|drinks?|milks?|laits?|chocolats?|choco
 # A meat, fish or cheese word inside a dish name ("Minis samossas au bœuf", "Pizza au chèvre") does not make the dish a raw cut.
 _DISH_ANY = re.compile(r"\b(epices?|assaisonnements?|seasoning|samoussas?|samossas?|nems?|pizzas?|quiches?|tartes?|tourtes?|lasagn?es?|raviolis?|burgers?|sandwich(?:es)?|wraps?|empanadas?|bouchees?|feuilletes?|beignets?|croquettes?|cannelloni|gratins?|hachis|couscous|paella|curry|tajine|chili|farcis?|farcies?|farcie|brioches?|cakes?|friands?|pains?|boulettes?|nuggets?|panini|croque|calzone|crepes?|galettes?|bowl|salades?|soupes?|veloutes?|risotto|pates? (?:au|aux)|gnocchis?|ravioles?|tacos?|burritos?|kebab|sushis?|makis?)\b")
 _RAW_DEPT_OK_CATS = ("SAUCISSES_PREPAREES", "CHARCUTERIE", "FOIE_GRAS")
+# Charcuterie is exempt from _DISH_ANY ("saucisson brioché", "pâté en croûte" are charcuterie), so it gets its own, narrower list:
+# a tart, galette, sandwich or cooked dish named after its meat ("Tarte oignons lardons", "Paniers jambon emmental", "Saucisse de
+# Toulouse aux lentilles") is not the meat, and neither is a product the tags call a sandwich, pizza or quiche ("Jambon emmental"
+# tagged en:sandwiches). "pour" keeps the ingredient ("Lardons pour tarte flambée"). Found by the pilot check of 2026-12-16.
+_CHARC_DISH = re.compile(r"(?<!\bpour )(?<!\bspecial )\b(tartes?|tartelettes?|quiches?|pizzas?|galettes?|fougasses?|prefous?|paniers?|croques?|croq|sandwich(?:es)?|paninis?|wraps?|crepes?|crespelle|feuilletes?|friands?|tourtes?|croquetas|croquettes?|endives|puree|gratins?|poelee|tortillas?|loempias?|aligot|mogettes|mojettes|potee|carrozza|panciotti|rougail|farfalles|tartines?|bagels?|burgers?|salades?|salads?)\b")
+_CHARC_DISH_TAG = re.compile(r"(?:^|\|)(?:[a-z ]*sandwiches|[a-z ]*pizzas|[a-z ]*quiches|savou?ry tarts|[a-z ]*crepes|[a-z ]*salads|croque monsieur)(?:\||$)")
+
+
+def charc_dish(nt: str, tt: str) -> bool:
+    """True when a product named after a cold meat is really a dish made with it (see _CHARC_DISH)."""
+    return bool((nt and _CHARC_DISH.search(nt)) or (tt and _CHARC_DISH_TAG.search(tt)))
 
 
 # "Filets de maquereaux sauce tomate", "Haricots à la sauce tomate": the sauce is a component of a food named first, not the product.
@@ -244,6 +255,8 @@ def match(name: Optional[str], generic_name: Optional[str] = None, tags: Optiona
                 hit = None
             elif ch["department"] in ("D_02_VIANDES_VOLAILLES", "D_03_POISSONS_FRUITS_MER") and not (ch["category"] or "").endswith(_RAW_DEPT_OK_CATS) and _DISH_ANY.search(nt):
                 hit = None
+            elif (ch["category"] or "").endswith("CHARCUTERIE") and charc_dish(nt, tt):
+                hit = None
             if hit:
                 key = (hit.start(), 0, i)
                 if best_name is None or key < best_name[0]:
@@ -260,7 +273,8 @@ def match(name: Optional[str], generic_name: Optional[str] = None, tags: Optiona
             if ch["department"] == "D_25_BOISSONS_ALCOOLISEES" and ch["category"] != "C_25_BOISSONS_ALCOOLISEES_BIERES" and _NOT_ALCOHOL.search(nt):
                 continue   # "venison with red wine sauce" is a dish, whatever its tags say
             if not (ch["category"] and ch["category"].endswith(_INGREDIENT_CATS) and _FORM.search(nt)) \
-                    and not (ch["department"] in ("D_02_VIANDES_VOLAILLES", "D_03_POISSONS_FRUITS_MER") and not (ch["category"] or "").endswith(_RAW_DEPT_OK_CATS) and _DISH_ANY.search(nt)):
+                    and not (ch["department"] in ("D_02_VIANDES_VOLAILLES", "D_03_POISSONS_FRUITS_MER") and not (ch["category"] or "").endswith(_RAW_DEPT_OK_CATS) and _DISH_ANY.search(nt)) \
+                    and not ((ch["category"] or "").endswith("CHARCUTERIE") and charc_dish(nt, tt)):
                 best_tag = (i, tid)
     if best_name and best_spec and "non précis" in L["nodes"][best_name[1]]["name_fr"]:
         best_name = best_spec     # "Pâtes torsades": the specific word beats the catch-all "pâtes"

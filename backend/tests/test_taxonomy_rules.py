@@ -212,3 +212,22 @@ def test_frozen_meal_searches_only_its_own_group():
     r = taxo1000.classify("Poulet Tikka et riz basmati", None, "Picard", ["en:meals", "en:frozen-ready-made-meals"])
     assert r["groups"] == ["SG_22_SURGELES_PLATS_CUISINES"]      # no rice, no chilled deli meal as a retrieval hint
     assert len(r["types"]) == 1
+
+
+def test_dishes_named_after_a_cold_meat_are_not_that_meat():
+    """Pilot check 2026-12-16: "Lardons fumés Chèvre" (a pizza) and "Paniers jambon émmental" (a pastry) were shown as
+    alternatives to Herta lardons and ham. A dish, tart or sandwich named after its cold meat never lands in a charcuterie type."""
+    from app import taxo1000
+    charc = "C_02_VIANDES_VOLAILLES_CHARCUTERIE"
+    for name, tags in [("Paniers jambon émmental", ["en:meals"]), ("Jambon emmental", ["en:sandwiches"]),
+                       ("Tarte oignons lardons fumés", ["en:meals"]), ("Lardons fumés Chèvre", ["en:meals", "en:pizzas"]),
+                       ("Fougasse aux lardons", ["en:appetizers"]), ("Endives au jambon", ["en:meals"]),
+                       ("Galette jambon emmental", []), ("Feuilletés jambon & emmental", [])]:
+        r = taxo1000.classify(name, None, None, tags) or {}
+        assert r.get("category") != charc, (name, r.get("type"))
+    for name, tags, typ in [("HERTA Lardons Fumés sel réduit 2x75g", ["en:prepared-meats"], "Lardons fumés"),
+                            ("HERTA LE BON PARIS Jambon x4", ["en:hams"], "Jambon blanc"),
+                            ("Pâté en croûte", ["en:pies"], "Pâté en croûte"),
+                            ("Allumettes de jambon", ["en:hams"], "Dés et allumettes de jambon")]:
+        r = taxo1000.classify(name, None, None, tags) or {}
+        assert (r.get("primary") or {}).get("name") == typ, (name, r.get("primary"))
