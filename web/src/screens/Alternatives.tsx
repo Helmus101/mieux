@@ -168,7 +168,17 @@ export default function Alternatives() {
     <Screen>
       <NavBar onBack={back} />
       <h1 className="atitle">{t('alt.title')}</h1>
-      {r?.original && <p className="asub"><span className="asub-k">{t('alt.replacing')}</span> {r.original.name}</p>}
+      {r?.original && (() => {
+        const o = r.original, oq = o.score?.total, ou = unitPrice(r.original_price?.per100_cents, r.original_size ? { ...r.original_size } : undefined, r.original_size?.unit === 'ml');
+        const qc = oq == null ? 'var(--mut)' : o.score?.tone === 'b' ? 'var(--bad)' : o.score?.tone === 'w' ? 'var(--warn)' : 'var(--ok)';
+        return (
+          <div className="acur">
+            {o.imageUrl && <img src={o.imageUrl} alt="" width={48} height={48} />}
+            <div className="acur-t"><small>{t('alt.replacing')}</small><b>{o.name}</b>{ou && <span>{formatCents(ou.perUnitCents)}/{ou.unit}</span>}</div>
+            {oq != null && <div className="acur-n" style={{ color: qc }}><b>{Math.round(oq)}</b><small>{t('alt.quality')}</small></div>}
+          </div>
+        );
+      })()}
       {!err && <Segmented value={vp} onChange={(k) => { haptic('tap'); setVp(k as typeof vp); }} options={profileOptions} />}
       {!none && chainOptions.length > 1 && (
         <div className="chainfilter" role="group" aria-label={t('alt.filterChain')}>

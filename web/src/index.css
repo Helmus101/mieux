@@ -1105,3 +1105,14 @@ h2{margin:40px 0 12px}
 .acard .aprice{margin-top:6px}
 .agrid{gap:12px; margin-top:20px}
 .acard .abrand{display:block; white-space:nowrap; text-overflow:ellipsis; overflow:hidden; -webkit-line-clamp:unset}
+
+/* Your product, one compact row: image, name, price per kilo, and its quality score. */
+.acur{display:flex; align-items:center; gap:12px; margin:8px 0 18px; padding:12px 16px; background:var(--surface); border-radius:20px}
+.acur img{flex:none; width:48px; height:48px; object-fit:contain; border-radius:10px; background:#fff}
+.acur-t{flex:1; min-width:0; display:flex; flex-direction:column; gap:1px}
+.acur-t small{font-size:12px; color:var(--mut)}
+.acur-t b{font-size:15px; line-height:1.25; font-weight:600; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden}
+.acur-t span{font-size:13px; color:var(--mut)}
+.acur-n{flex:none; display:flex; flex-direction:column; align-items:center; padding-left:14px; border-left:1px solid var(--line)}
+.acur-n b{font-family:var(--display); font-stretch:76%; font-variation-settings:"wdth" 76; font-weight:800; font-size:34px; line-height:.95}
+.acur-n small{font-size:12px; color:var(--mut)}
