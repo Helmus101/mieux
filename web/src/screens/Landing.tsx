@@ -1,16 +1,14 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import qrcode from 'qrcode-generator';
 import { t, setLocale } from '@shared/i18n';
 import { load } from '@shared/storage';
 import { isDesktop } from '../mobileDetect';
-import { LANDING_EXAMPLE as ex } from '../landingExample';
 import '../landing.css';
 
 // The landing honours the language saved in the app profile (French by default).
 const _savedLang = load<{ language?: string } | null>('fiq_profile', null)?.language;
 if (_savedLang === 'fr' || _savedLang === 'en') { setLocale(_savedLang); document.documentElement.lang = _savedLang; }
 
-const eur = (c: number) => (c / 100).toFixed(2).replace('.', ',') + ' €';
 const CONTACT = 'bonjourmieuxmanger@gmail.com';
 
 // What a score-only scanner does not do: the four things the app adds.
@@ -21,27 +19,9 @@ function Qr({ url }: { url: string }) {
   return <div className="lp-qr" role="img" aria-label={url} dangerouslySetInnerHTML={{ __html: q.createSvgTag({ cellSize: 6, margin: 2, scalable: true }) }} />;
 }
 
-/** Price difference against the scanned product, per kilo: the one number a shopper wants to see first. */
-function Diff({ perKg }: { perKg: number | null }) {
-  if (perKg == null) return null;
-  const pct = Math.round(((perKg - ex.scanned.perKgCents) / ex.scanned.perKgCents) * 100);
-  if (pct === 0) return null;
-  return <span className={'lp-diff' + (pct < 0 ? ' down' : ' up')}>{t(pct < 0 ? 'land.save' : 'land.more', { p: Math.abs(pct) })}</span>;
-}
-
 export default function Landing({ onEnter }: { onEnter: () => void }) {
-  const lang = document.documentElement.lang || 'fr';
   const desktop = isDesktop();
   const root = useRef<HTMLDivElement>(null);
-  const [shown, setShown] = useState<number>(ex.scanned.score);
-  // The score counts up to its value once, so the first thing that moves is the answer a scan gives.
-  useEffect(() => {
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
-    const to = ex.scanned.score, t0 = performance.now(); let raf = 0;
-    const tick = (n: number) => { const k = Math.min(1, (n - t0 - 500) / 900); setShown(Math.round(to * (k <= 0 ? 0 : 1 - Math.pow(1 - k, 3)))); if (k < 1) raf = requestAnimationFrame(tick); };
-    setShown(0); raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, []);
   // Sections ease in as they scroll into view; the hidden state only exists once this runs, so without JS nothing is hidden.
   useEffect(() => {
     const el = root.current; if (!el || !('IntersectionObserver' in window)) return;
@@ -67,26 +47,16 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
           </div>
         </div>
 
-        <figure className="lp-demo" aria-label={t('land.ex.label')}>
-          <div className="lp-scan">
-            <img src={ex.scanned.img} alt="" width={56} height={56} />
-            <div className="lp-scan-l"><small>{t('land.ex.scanned')}</small><b>{ex.scanned.name}</b><span>{ex.scanned.brand} · {eur(ex.scanned.packCents)} · {ex.scanned.size} · {eur(ex.scanned.perKgCents)}/kg</span></div>
-            <div className="lp-score"><b>{shown}</b><small>/100</small></div>
-          </div>
-          <ul className="lp-alts">
-            {ex.alts.map((a) => (
-              <li className="lp-alt" key={a.key}>
-                <img src={a.img} alt="" width={48} height={48} loading="lazy" />
-                <div><small>{t('land.ex.' + a.key)}</small><b>{a.name}</b><span className="lp-b">{a.brand} · {a.score}/100</span></div>
-                <span className="lp-fig">
-                  <strong>{a.perKgCents != null ? <>{eur(a.perKgCents)}<small>/kg</small></> : <small>{t('land.ex.noPrice')}</small>}</strong>
-                  <Diff perKg={a.perKgCents ?? null} />
-                </span>
-              </li>
-            ))}
-          </ul>
-          <figcaption className="lp-cap">{t('land.ex.real', { d: new Date(ex.date).toLocaleDateString(lang, { day: 'numeric', month: 'long', year: 'numeric' }) })}</figcaption>
-        </figure>
+      </section>
+
+      <section className="lp-sec" id="who">
+        <h2>{t('land.whoTitle')}</h2>
+        <p className="lp-lead">{t('land.whoLead')}</p>
+        <div className="lp-rule-grid">
+          {(['who1', 'who2', 'who3'] as const).map((k) => (
+            <div className="lp-rule" key={k}><b>{t('land.' + k + 't')}</b><p>{t('land.' + k + 'd')}</p></div>
+          ))}
+        </div>
       </section>
 
       <section className="lp-sec" id="how">
