@@ -56,43 +56,6 @@ const pages: Record<string, { title: string; body: JSX.Element }> = {
       </>
     ),
   },
-  methode: {
-    title: 'Comment Mieux calcule',
-    body: (
-      <>
-        <p>Dernière mise à jour : 16 décembre 2026. Cette page explique d'où viennent les notes et les prix, et ce que Mieux ne sait pas faire.</p>
-        <h2>D'où viennent les données</h2>
-        <ul>
-          <li><strong>Produits</strong> : Open Food Facts, une base ouverte alimentée par des volontaires (ingrédients, valeurs nutritionnelles, additifs). Elle peut être incomplète ou fausse.</li>
-          <li><strong>Prix</strong> : Open Prices, des prix relevés en magasin par des contributeurs, avec leur date. Mieux utilise le prix normal : une promotion n'est jamais prise pour le prix du produit.</li>
-          <li><strong>Estimation web</strong> : quand aucun prix relevé n'existe, une recherche web faite par une IA (Gemini, de Google) peut en trouver un. Il est toujours marqué « estimation web » et peut se tromper.</li>
-          <li><strong>Aucune IA ne calcule les notes.</strong> Elles viennent de règles fixes, les mêmes pour tout le monde. L'IA n'intervient que pour deux choses : la recherche web de prix (ci-dessus) et la reformulation des phrases qui expliquent une note ou une comparaison. Les chiffres viennent du moteur de calcul ; une phrase reformulée qui contient un chiffre inconnu ou une affirmation de santé est rejetée et remplacée par un texte fixe.</li>
-        </ul>
-        <h2>La note Qualité (sur 100)</h2>
-        <p>Elle décrit le produit, jamais votre budget. Elle combine les graisses, les sucres, le sel, l'énergie, les protéines, les fibres, les additifs et la qualité des ingrédients. Les poids dépendent du type de produit : le sucre pèse davantage pour une boisson, les graisses pour une huile. Les seuils suivent le Nutri-Score 2023, et les additifs retirent des points selon leur risque. Une valeur manquante n'est jamais comptée comme zéro : la fiabilité des données est indiquée. Un point faible important (trop de sel, par exemple) est signalé à part et n'est jamais caché par la moyenne.</p>
-        <h2>La note Valeur (qualité pour le prix)</h2>
-        <p>Mieux place la qualité du produit et son prix au kilo (ou au litre) parmi les produits du même type qui ont un prix. Pour avoir une bonne note, un produit doit être à la fois bien noté et peu cher : un produit bon marché mais médiocre, ou excellent mais très cher, reste bas. En dessous d'une qualité de 65, la note est réduite pour qu'un produit médiocre ne passe pas pour une bonne affaire. Les références sont fixes : la note ne change pas selon le nombre de résultats affichés. Sans prix connu, il n'y a pas de note Valeur, seulement une fourchette de prix du type, clairement marquée comme estimation.</p>
-        <h2>Les alternatives</h2>
-        <ul>
-          <li>Ce sont des produits du même type, comparés pour 100 g ou 100 ml.</li>
-          <li>Un produit qui contient un allergène de votre profil n'est jamais proposé.</li>
-          <li>Les trois onglets classent avec des poids affichés sous l'onglet : <em>Petit budget</em> (prix 70 %, nutrition 25 %, nutrition par euro 5 %), <em>Équilibré</em> (35 %, 50 %, 15 %) et <em>Nutrition</em> (5 %, 90 %, 5 %).</li>
-          <li>Si vous choisissez des supermarchés dans Profil, seuls les produits vus dans ces enseignes sont proposés.</li>
-        </ul>
-        <h2>Ce que Mieux ne fait pas</h2>
-        <ul>
-          <li><strong>Les commerces indépendants ne sont pas couverts</strong> : marchés, boulangeries, épiceries de quartier. Seules des enseignes sont comparées, donc « bon rapport qualité-prix » veut dire « dans ces enseignes ».</li>
-          <li><strong>Les petites marques ont souvent moins de données.</strong> Elles peuvent n'avoir ni prix ni note Valeur, ce qui ne dit rien de leur qualité.</li>
-          <li>Les prix peuvent différer de ceux de votre magasin et dater de plusieurs semaines. La France seulement.</li>
-          <li>Ce n'est pas un avis médical. Pour une allergie, lisez toujours l'emballage : « inconnu » ne veut pas dire « sans danger ».</li>
-          <li>Mieux n'est affilié à aucune marque ni enseigne, et aucun classement n'est payant.</li>
-        </ul>
-        <h2>Signaler une erreur</h2>
-        <p>Sur une fiche produit, « Un prix faux ou un souci sur ce produit ? » envoie un signalement. Vous pouvez aussi utiliser « Donner mon avis » dans Profil, ou écrire à <a href={`mailto:${CONTACT}`}>{CONTACT}</a>. L'éditeur est responsable des règles de calcul ; les données venues des bases ouvertes se corrigent à la source, sur Open Food Facts ou Open Prices.</p>
-        <p><Link to="/confidentialite">Confidentialité</Link> · <Link to="/cgu">Conditions</Link></p>
-      </>
-    ),
-  },
   'mentions-legales': {
     title: 'Mentions légales',
     body: (

@@ -234,7 +234,7 @@ export default function Alternatives() {
           </article>);
       })}</div>}
       {r && !busy && !showMore && ranked.length > 3 && <Button small onPress={() => { haptic('tap'); setShowMore(true); }}>{t('alt.showMore')}</Button>}
-      {!err && r && !busy && <p className="mut aprof">{t('alt.profileSub_' + vp)}</p>}
+      {!err && r && !busy && <p className="mut aprof"><a href="/methode">{t('alt.howLink')}</a></p>}
       <Toast text={note} />
     </Screen>
   );
