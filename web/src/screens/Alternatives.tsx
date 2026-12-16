@@ -6,7 +6,7 @@ import { t } from '@shared/i18n';
 import { useProfile } from '@shared/stores';
 import { chainsFor } from '@shared/chains';
 import { cachedAlternatives, fetchAlternatives, hasAlternatives, NEAR_KM } from '../alternatives';
-import { Button, Card, ChainLogo, Muted, NavBar, Screen, Segmented, Skeleton, Loader, Toast, haptic } from '../ui';
+import { Button, Card, ChainLogo, EmptyState, Muted, NavBar, Screen, Segmented, Skeleton, Loader, Toast, haptic } from '../ui';
 import { formatCents, isLiquid, unitPrice } from '@shared/utils/format';
 import { routes, useNav } from '../nav';
 import { friendlyError } from '../errors';
@@ -187,8 +187,8 @@ export default function Alternatives() {
         ))}</div>
         <Loader quiet slowAfter={30000} steps={t('common.stepsAlt').split('|')} onRetry={() => setTry((n) => n + 1)} />
       </>}
-      {err && <Card><b>{err.title}</b><Muted>{err.why}</Muted><Button small onPress={() => setTry((n) => n + 1)}>{t('errs.retry')}</Button></Card>}
-      {none && <Card><b>{t('emptyAlt.noneTitle')}</b><p className="mut" style={{ margin: '10px 0 0' }}>{t('emptyAlt.noneWhy')}</p></Card>}
+      {err && <EmptyState compact icon="alert" title={err.title} actions={<Button primary onPress={() => setTry((n) => n + 1)}>{t('errs.retry')}</Button>}>{err.why}</EmptyState>}
+      {none && <EmptyState compact icon="basket" title={t('emptyAlt.noneTitle')} actions={<Button primary onPress={() => go(routes.scan)}>{t('product.nf.scanAgain')}</Button>}>{t('emptyAlt.noneWhy')}</EmptyState>}
       {r && !busy && !none && !shown.length && (() => {
         const os = r?.original?.score?.total;
         const m = chain ? { title: t('alt.noChainTitle', { c: chainName(chain) }), why: t('alt.noChainWhy'), action: <Button small onPress={() => setChain(null)}>{t('alt.allChains')}</Button> }
@@ -198,7 +198,7 @@ export default function Alternatives() {
           : nothingNear ? { title: t('emptyAlt.nearTitle'), why: t('emptyAlt.nearWhy', { r: radius }), action: <Button small onPress={() => go(routes.profile)}>{t('emptyAlt.nearAction')}</Button> }
           : { title: t('emptyAlt.valueNoneTitle'), why: t('emptyAlt.valueNoneWhy') };
         void os;
-        return <Card><b>{m.title}</b><p className="mut" style={{ margin: '10px 0 0' }}>{m.why}</p>{m.action && <div style={{ marginTop: 14 }}>{m.action}</div>}</Card>;
+        return <EmptyState compact icon={r?.already_great && !chain ? 'check' : 'basket'} title={m.title} actions={<>{m.action}<Button plain onPress={() => go(routes.scan)}>{t('product.nf.scanAgain')}</Button></>}>{m.why}</EmptyState>;
       })()}
       {r && !busy && r.already_great && shown.length > 0 && <Card><b>{t('emptyAlt.greatTitle')}</b><Muted>{t('emptyAlt.greatCheaper')}</Muted></Card>}
       {r && !busy && <div className="agrid">{shown.map((e: any, i: number) => {

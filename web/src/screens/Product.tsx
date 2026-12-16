@@ -7,7 +7,7 @@ import { formatCents, isLiquid } from '@shared/utils/format';
 import { useHistory, useProfile } from '@shared/stores';
 import { priceHeadline } from '@shared/verdict';
 import PqExplain from '../PqExplain';
-import { Bar, Brand, Button, Card, Collapsible, haptic, Muted, Pill, Row, Screen, NavBar, Sheet, Skeleton, Loader, ChainLogo, CountUp } from '../ui';
+import { Bar, Brand, Button, Card, Collapsible, EmptyState, haptic, Muted, Pill, Row, Screen, NavBar, Sheet, Skeleton, Loader, ChainLogo, CountUp } from '../ui';
 import { routes, useNav } from '../nav';
 import SaveButton from '../SaveButton';
 import { toast } from '../toast';
@@ -90,25 +90,28 @@ export default function Product({ barcode: barcodeProp, onBack }: { barcode?: st
     }
     return () => { live = false; if (giveUp) clearTimeout(giveUp); };
   }, [barcode, d?.product?.id, headKind]);
-  if (err) return (
-    <Screen>
-      <NavBar onBack={back} />
-      <Card>
-        <h2 style={{ margin: '0 0 6px', textTransform: 'none', letterSpacing: 0, fontSize: 22, fontWeight: 700, color: 'var(--ink)' }}>{t(err.kind === 'rate' ? 'product.nf.rateTitle' : err.kind === 'auth' ? 'product.nf.authTitle' : err.kind === 'notfood' ? 'product.nf.foodTitle' : err.kind === 'notfound' ? 'product.nf.title' : err.kind === 'invalid' ? 'product.nf.invalidTitle' : err.kind === 'network' ? 'product.nf.netTitle' : 'product.nf.srvTitle')}</h2>
-        {err.kind === 'notfound' && <><p className="mut" style={{ margin: '4px 0' }}>{t('product.nf.code', { c: barcode ?? '' })}</p><p className="mut sm">{t('product.nf.why')}</p></>}
-        {err.kind === 'notfood' && <p className="mut">{t('product.nf.food')}</p>}
-        {err.kind === 'rate' && <p className="mut">{t('product.nf.rate')}</p>}
-        {err.kind === 'auth' && <p className="mut">{t('product.nf.auth')}</p>}
-        {err.kind === 'invalid' && <p className="mut">{t('product.nf.invalid', { c: barcode ?? '' })}</p>}
-        {err.kind === 'network' && <p className="mut">{t('net.down')}</p>}
-        {err.kind === 'server' && <p className="mut">{t('product.nf.srv')}</p>}
-        {err.msg && (err.kind === 'server' || err.kind === 'auth') && <p className="mut sm" style={{ opacity: .7 }}>{err.msg}</p>}
-      </Card>
-      {(err.kind === 'server' || err.kind === 'network' || err.kind === 'rate' || err.kind === 'auth') && <Button primary onPress={() => setAttempt((n) => n + 1)}>{t('common.retry')}</Button>}
-      <Button primary={err.kind === 'notfound' || err.kind === 'notfood' || err.kind === 'invalid'} onPress={() => go(routes.scan)}>{t('product.nf.scanAgain')}</Button>
-      {err.kind === 'notfound' && <Button plain onPress={() => setAttempt((n) => n + 1)}>{t('common.retry')}</Button>}
-    </Screen>
-  );
+  if (err) {
+    const title = t(err.kind === 'rate' ? 'product.nf.rateTitle' : err.kind === 'auth' ? 'product.nf.authTitle' : err.kind === 'notfood' ? 'product.nf.foodTitle' : err.kind === 'notfound' ? 'product.nf.title' : err.kind === 'invalid' ? 'product.nf.invalidTitle' : err.kind === 'network' ? 'product.nf.netTitle' : 'product.nf.srvTitle');
+    const body = err.kind === 'notfound' ? t('product.nf.notIn')
+      : err.kind === 'notfood' ? t('product.nf.food') : err.kind === 'rate' ? t('product.nf.rate') : err.kind === 'auth' ? t('product.nf.auth')
+      : err.kind === 'invalid' ? t('product.nf.invalid', { c: barcode ?? '' }) : err.kind === 'network' ? t('net.down') : t('product.nf.srv');
+    const icon = err.kind === 'notfound' ? 'search' : err.kind === 'notfood' ? 'basket' : err.kind === 'invalid' ? 'barcode' : err.kind === 'rate' ? 'clock' : 'alert';
+    const retry = err.kind === 'server' || err.kind === 'network' || err.kind === 'rate' || err.kind === 'auth';
+    return (
+      <Screen>
+        <NavBar onBack={back} />
+        <EmptyState icon={icon} title={title} code={err.kind === 'notfound' ? barcode ?? undefined : undefined} tips={err.kind === 'notfound' ? [t('product.nf.tip1'), t('product.nf.tip2'), t('product.nf.tip3')] : undefined}
+          actions={<>
+            {retry && <Button primary onPress={() => setAttempt((n) => n + 1)}>{t('common.retry')}</Button>}
+            <Button primary={!retry} onPress={() => go(routes.scan)}>{t('product.nf.scanAgain')}</Button>
+            {err.kind === 'notfound' && <Button plain onPress={() => setAttempt((n) => n + 1)}>{t('common.retry')}</Button>}
+          </>}>
+          {body}
+        </EmptyState>
+        {err.msg && (err.kind === 'server' || err.kind === 'auth') && <p className="mut sm" style={{ opacity: .7, textAlign: 'center' }}>{err.msg}</p>}
+      </Screen>
+    );
+  }
   if (!d) return (
     <Screen>
       <NavBar onBack={back} />

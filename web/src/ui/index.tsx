@@ -42,6 +42,27 @@ export function Cell({ children, onPress, chevron, image }: { children: ReactNod
     </div>
   );
 }
+const EMPTY_ICONS: Record<string, ReactNode> = {
+  search: <><circle cx="11" cy="11" r="7" /><path d="M16.5 16.5 21 21" /></>,
+  alert: <><path d="M12 3.5 2.8 19.5h18.4L12 3.5Z" /><path d="M12 10v4.5" /><path d="M12 17.4v.1" /></>,
+  clock: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5.2l3.2 1.9" /></>,
+  check: <><circle cx="12" cy="12" r="9" /><path d="m7.8 12.4 2.9 2.9 5.5-6" /></>,
+  barcode: <><path d="M4 6v12M7.5 6v12M11 6v12M14 6v12M17.5 6v12M20 6v12" /></>,
+  basket: <><path d="M4 9h16l-1.6 9.2a2 2 0 0 1-2 1.8H7.6a2 2 0 0 1-2-1.8L4 9Z" /><path d="m8 9 3-5M16 9l-3-5" /></>,
+};
+/** A calm full-width message for "nothing here": an icon, one title, one explanation, then the actions. Replaces text-only cards. */
+export function EmptyState({ icon = 'search', title, children, code, tips, actions, compact }: { icon?: keyof typeof EMPTY_ICONS | string; title: string; children?: ReactNode; code?: string; tips?: string[]; actions?: ReactNode; compact?: boolean }) {
+  return (
+    <section className={'empty' + (compact ? ' compact' : '')} role="status">
+      <span className="empty-ico" aria-hidden><svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">{EMPTY_ICONS[icon] ?? EMPTY_ICONS.search}</svg></span>
+      <h2 className="empty-title">{title}</h2>
+      {children && <p className="empty-text">{children}</p>}
+      {code && <span className="empty-code">{code}</span>}
+      {tips && tips.length > 0 && <ul className="empty-tips">{tips.map((x) => <li key={x}>{x}</li>)}</ul>}
+      {actions && <div className="empty-actions">{actions}</div>}
+    </section>
+  );
+}
 export const Card = ({ children, tint }: { children: ReactNode; tint?: boolean }) => <div className={'card' + (tint ? ' tint' : '')}>{children}</div>;
 export const Row = ({ children, spread, wrap }: { children: ReactNode; spread?: boolean; wrap?: boolean }) => <div className={'row' + (spread ? ' sp' : '') + (wrap ? ' wrap' : '')}>{children}</div>;
 export const Muted = ({ children }: { children: ReactNode }) => <div className="mut">{children}</div>;

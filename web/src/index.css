@@ -1029,3 +1029,21 @@ h2{margin:40px 0 12px}
 .ob .mut.sm{margin-top:20px}
 .ob>.btn,.ob>button.primary{margin-top:24px}
 .brandsign{margin:56px 0 24px}
+
+/* Empty and error states: one icon, one title, one sentence, actions stacked at the thumb. */
+.empty{display:flex;flex-direction:column;align-items:center;text-align:center;padding:clamp(40px,12vh,96px) 4px 8px}
+.empty.compact{padding-top:32px}
+.empty-ico{display:grid;place-items:center;width:72px;height:72px;border-radius:50%;background:var(--fill);color:var(--ink);margin-bottom:20px}
+.empty-title{margin:0;max-width:16ch;font-family:var(--display);font-stretch:76%;font-variation-settings:"wdth" 76;font-weight:800;font-size:clamp(32px,9vw,40px);line-height:.98;letter-spacing:-.005em;text-transform:none;color:var(--ink);text-wrap:balance}
+.empty-text{margin:14px 0 0;max-width:34ch;font-size:17px;line-height:1.45;color:var(--mut)}
+.empty-code{margin-top:16px;padding:6px 14px;border-radius:999px;background:var(--fill);font-weight:600;font-size:15px;letter-spacing:.04em}
+.empty-tips{list-style:none;margin:28px 0 0;padding:6px 20px;width:100%;text-align:left;background:var(--surface);border-radius:20px}
+.empty-tips li{position:relative;padding:14px 0 14px 26px;font-size:15px;line-height:1.4;color:var(--ink)}
+.empty-tips li+li{border-top:1px solid var(--line)}
+.empty-tips li::before{content:"";position:absolute;left:2px;top:1.35em;width:8px;height:8px;border-radius:50%;background:var(--accent)}
+.empty-actions{width:100%;margin-top:28px;display:flex;flex-direction:column;gap:10px}
+.empty-actions .btn{margin-top:0}
+.empty-actions .btn.sm{width:100%}
+.empty .empty-text{margin:16px 0 0}
+.empty .empty-title+.empty-code{margin-top:20px}
+.empty-title{margin-top:0}
