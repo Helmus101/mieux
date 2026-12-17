@@ -12,6 +12,14 @@ from typing import Any, Dict, List, Optional
 _COLS = "code, brand, name, per100, pack_cents, amount, unit, price_date, price_stale, chains, scans"
 
 
+def norm_brand(b) -> str:
+    """The first brand, lower case, no accents or punctuation: the key of brand_chain."""
+    import re
+    import unicodedata
+    b = unicodedata.normalize("NFD", (b or "").split(",")[0].lower())
+    return re.sub(r"[^a-z0-9]+", " ", "".join(ch for ch in b if unicodedata.category(ch) != "Mn")).strip()
+
+
 class AltIndex:
     def __init__(self, path: str):
         self.path = path
@@ -70,6 +78,21 @@ class AltIndex:
                 return []
         return out
 
+    def _brand_chains(self, c) -> Dict[str, List[str]]:
+        """brand (normalised) -> chains where several of its products were seen (table brand_chain, scripts/build_brand_chains.py). {} without the table."""
+        sig = self._sig
+        if getattr(self, "_bc_sig", None) != sig:
+            try:
+                with self._lock:
+                    rows = c.execute("select brand, chain_id from brand_chain order by products desc").fetchall()
+            except sqlite3.Error:
+                rows = []
+            m: Dict[str, List[str]] = {}
+            for b, cid in rows:
+                m.setdefault(b, []).append(cid)
+            self._bc, self._bc_sig = m, sig
+        return self._bc
+
     def candidates(self, tags: List[str], type_id: Optional[str] = None, groups: Optional[List[str]] = None) -> List[Dict[str, Any]]:
         """Every eligible product in the scanned product's categories: its OFF category tags, its Mieux type and its 1000+ taxonomy groups.
         Retrieval is deliberately broad; taxonomy.substitution decides what is comparable afterwards."""
@@ -94,9 +117,11 @@ class AltIndex:
                 rows = c.execute(sql, tuple(args)).fetchall()
             except sqlite3.Error:
                 return []
+        bc = self._brand_chains(c)
         out = []
         for code, brand, name, per100, pack, amount, unit, date, stale, chains, scans in rows:
-            out.append({"code": code, "brand": brand, "name": name, "per100_cents": per100, "pack_cents": pack,
+            confirmed = json.loads(chains or "[]")
+            out.append({"chains_likely": [x for x in bc.get(norm_brand(brand), []) if x not in confirmed], "code": code, "brand": brand, "name": name, "per100_cents": per100, "pack_cents": pack,
                         "quantity": {"amount": amount, "unit": unit}, "price_date": date, "price_stale": bool(stale),
                         "chains": json.loads(chains or "[]"), "scans": scans or 0})
         return out

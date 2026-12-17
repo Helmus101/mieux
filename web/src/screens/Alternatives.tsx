@@ -104,8 +104,8 @@ export default function Alternatives() {
     const seen = new Set<string>();
     return sourceRows(k, prof).map(rowOf).filter((e: any) => {
       if (hidden.includes(e.product.id)) return false;
-      if (!ignoreChain && chain && !(e.product.chains ?? []).includes(chain)) return false;
-      if (myChains.length && !e.product.chains?.some((c: string) => myChains.includes(c))) return false;
+      if (!ignoreChain && chain && !(e.product.chains ?? []).includes(chain) && !(e.product.chainsLikely ?? []).includes(chain)) return false;
+      if (myChains.length && !e.product.chains?.some((c: string) => myChains.includes(c)) && !e.product.chainsLikely?.some((c: string) => myChains.includes(c))) return false;
       return true;
     }).filter((e: any) => {
       // The same product under another barcode or pack size is one row: keep the best-ranked one.
@@ -222,6 +222,7 @@ export default function Alternatives() {
           <article key={e.product.id} className="acard" onClick={open}>
             <div className="aphoto">
               {e.product.imageUrl ? <img src={e.product.imageUrl} alt="" width={160} height={120} loading={i < 4 ? 'eager' : 'lazy'} decoding="async" /> : <span className="noimg" />}
+              {chain && !(e.product.chains ?? []).includes(chain) && (e.product.chainsLikely ?? []).includes(chain) && <span className="abadge w" title={t('alt.probableHint', { c: chainName(chain) })}>{t('alt.probable')}</span>}
               {e.mv != null && <span className={'abadge ' + (e.mv >= 65 ? 'g' : e.mv >= 40 ? 'w' : 'b')} title={e.why}>{e.mv} {t('alt.valueShort')}</span>}
               <button className="flagbtn" aria-label={t('sub.notComparable')} title={t('sub.notComparable')} onClick={async (ev) => { ev.stopPropagation(); try { await api.substitutionVerdict(barcode!, e.product.id, 'not_comparable'); haptic('warning'); setHidden((h) => [...h, e.product.id]); setNote(t('sub.thanks')); setTimeout(() => setNote(null), 2000); } catch { /* offline: keep it */ } }}>⚑</button>
             </div>

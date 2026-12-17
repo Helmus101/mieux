@@ -2018,7 +2018,7 @@ def _index_pool(s: Session, uid: str, orig: Dict[str, Any], body: "AltReq", alle
         row = by_code.get(p["barcode"])
         if row is None:
             continue
-        p = {**p, "chains": row["chains"], "soldInFrance": True, "frEvidence": "open_prices", "popularity": {"scans": row["scans"], "chains": len(row["chains"])}}
+        p = {**p, "chains": row["chains"], "chainsLikely": row.get("chains_likely") or [], "soldInFrance": True, "frEvidence": "open_prices", "popularity": {"scans": row["scans"], "chains": len(row["chains"])}}
         peers.append(p)   # the strict rescore runs after the hard filters, only for candidates that can actually be shown
         prices[p["barcode"]] = row["per100_cents"]
         points[p["barcode"]] = {"source": "open_prices", "date": row["price_date"], "where": None, "scope": "market", "stale": row["price_stale"],
