@@ -56,10 +56,10 @@ export default function Product({ barcode: barcodeProp, onBack }: { barcode?: st
   // Started the moment the barcode is known, in parallel with the product fetch itself (the server loads the product
   // for this search on its own, so there is nothing here to wait for): the same request the alternatives screen will
   // make, so that screen opens with the list ready and the server has already stored the prices it found.
-  const [hasAlts, setHasAlts] = useState(false);
+  const [hasAlts, setHasAlts] = useState<boolean | null>(null);   // null = still checking: the button shows at once and is only taken away once the server says there is nothing
   useEffect(() => {
     if (!barcode) return;
-    let gone = false; setHasAlts(hasAlternatives(cachedAlternatives(barcode)));
+    let gone = false; setHasAlts(hasAlternatives(cachedAlternatives(barcode)) ? true : null);
     // The button appears only once there is something to show (at once from a cached answer), never while the search runs:
     // tapping it then could open an empty screen. An empty answer is asked once more (a slow moment is not "none").
     fetchAlternatives(barcode).then((x: any) => (hasAlternatives(x) ? x : fetchAlternatives(barcode))).then((x: any) => { if (!gone) setHasAlts(hasAlternatives(x)); }).catch(() => undefined);
@@ -173,7 +173,7 @@ export default function Product({ barcode: barcodeProp, onBack }: { barcode?: st
           </ul>
         </>) : <Muted>{t('score.na')}</Muted>}
       </section>
-      {hasAlts && <button className="altcta" onClick={() => { haptic('tap'); go(routes.alternatives(p.id)); }}><span><b>{t('simple.findBetter')}</b><small>{t('simple.findBetterSub')}</small></span><i aria-hidden>→</i></button>}
+      {hasAlts !== false && <button className="altcta" onClick={() => { haptic('tap'); go(routes.alternatives(p.id)); }}><span><b>{t('simple.findBetter')}</b><small>{t('simple.findBetterSub')}</small></span><i aria-hidden>→</i></button>}
 
       {p.score && (() => {
         const s = p.score, dims = ((s.dimensions ?? []) as any[]).filter((d) => d.relevant !== false && d.key !== 'micro' && !d.missing && d.score != null);
