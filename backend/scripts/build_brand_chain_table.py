@@ -2,7 +2,7 @@
 
 A brand counts as sold at a chain when at least MIN_PRODUCTS different products of that brand were seen in that chain's shops.
 Writes the table `brand_chain` into alt_index.db (replacing it): brand (normalised), chain_id, products, shops, newest.
-Run:  python -m scripts.build_brand_chain_table [--top 1000] [--min-products 3]
+Run:  python -m scripts.build_brand_chain_table [--top 1000] [--min-products 1]
 Why: the store filter used to need the exact product seen in the chain; a brand seen at Monoprix with many other products is almost
 certainly sold there too. These matches are shown as 'probable', after the confirmed ones."""
 import argparse
@@ -24,7 +24,7 @@ def norm_brand(b) -> str:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--top", type=int, default=1000)
-    ap.add_argument("--min-products", type=int, default=3)
+    ap.add_argument("--min-products", type=int, default=1)
     a = ap.parse_args()
     from app import chains as ch, retail
     off = sqlite3.connect(f"file:{os.path.join(HERE, 'off_local.db')}?mode=ro", uri=True)
