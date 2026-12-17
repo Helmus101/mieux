@@ -1,78 +1,63 @@
-"""Which chains sell each of the top brands in France, from real Open Prices sightings (nothing inferred from names or guessed).
+"""Which chains sell each popular brand, from evidence only: price observations (Open Prices and the retailer exports) joined to each product's brand.
 
-A brand counts as sold at a chain when at least MIN_PRODUCTS different products of that brand were seen in that chain's shops.
-Writes the table `brand_chain` into alt_index.db (replacing it): brand (normalised), chain_id, products, shops, newest.
-Run:  python -m scripts.build_brand_chains [--top 1000] [--min-products 3]
-Why: the store filter used to need the exact product seen in the chain; a brand seen at Monoprix with many other products is almost
-certainly sold there too. These matches are shown as 'probable', after the confirmed ones."""
-import argparse
+    cd backend && .venv/bin/python -m scripts.build_brand_chains [N]      # N most popular brands (default 2000), writes brand_chains.json
+
+Popularity = total Open Food Facts scan counts of the brand's French products. A chain is listed for a brand when at least MIN_PRODUCTS of its
+products were seen there; "support" is how many. Brands sold by one chain only (store brands) come out with that single chain."""
+import collections
 import json
 import os
 import re
 import sqlite3
-import unicodedata
-from collections import defaultdict
+import sys
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+OFF = os.environ.get("OFF_LOCAL", os.path.join(HERE, "off_local.db"))
+OP = os.environ.get("OP_LOCAL", os.path.join(HERE, "op_local.db"))
+OUT = os.environ.get("BRAND_CHAINS", os.path.join(HERE, "brand_chains.json"))
+MIN_PRODUCTS = 2
 
 
-def norm_brand(b) -> str:
-    b = unicodedata.normalize("NFD", (b or "").split(",")[0].lower())
-    return re.sub(r"[^a-z0-9]+", " ", "".join(ch for ch in b if unicodedata.category(ch) != "Mn")).strip()
+def norm(b: str) -> str:
+    return re.sub(r"\s+", " ", re.sub(r"[^a-z0-9àâçéèêëîïôûùüÿñ&' ]", " ", b.lower())).strip()
 
 
-def main() -> None:
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--top", type=int, default=1000)
-    ap.add_argument("--min-products", type=int, default=3)
-    a = ap.parse_args()
-    from app import chains as ch, retail
-    off = sqlite3.connect(f"file:{os.path.join(HERE, 'off_local.db')}?mode=ro", uri=True)
-    op = sqlite3.connect(f"file:{os.path.join(HERE, 'op_local.db')}?mode=ro", uri=True)
-    # top brands by total scans across their products (a brand's own-label chain brands are left out: they are covered by own_brand_chain)
-    tot = defaultdict(int)
-    for brands, scans in off.execute("select json_extract(data,'$.brands'), scans from off_products where scans>0"):
-        b = norm_brand(brands)
-        if b and not ch.own_brand_chain(b):
-            tot[b] += scans or 0
-    top = {b for b, _ in sorted(tot.items(), key=lambda kv: -kv[1])[:a.top]}
-    brand_of = {}
-    seen = defaultdict(lambda: defaultdict(lambda: {"codes": set(), "shops": set(), "newest": ""}))
-    for code, data in op.execute("select code, data from op_items"):
-        if code not in brand_of:
-            r = off.execute("select json_extract(data,'$.brands') from off_products where code=?", (code,)).fetchone()
-            brand_of[code] = norm_brand(r[0]) if r else ""
-        b = brand_of[code]
-        if b not in top:
-            continue
+def main(top: int = 2000) -> None:
+    from app import chains as ch
+    off, op = sqlite3.connect(OFF), sqlite3.connect(OP)
+    brand_of, pop = {}, collections.Counter()
+    for code, scans, data in off.execute("select code, scans, data from off_products where scans > 0"):
         try:
-            o = json.loads(data)
+            b = (json.loads(data).get("brands") or "").split(",")[0]
         except ValueError:
             continue
-        loc = o.get("location") or {}
-        if (loc.get("osm_address_country_code") or "FR") != "FR":
+        b = norm(b)
+        if b:
+            brand_of[code] = b
+            pop[b] += scans or 1
+    ranked = [b for b, _ in pop.most_common(top)]
+    keep = set(ranked)
+    seen = collections.defaultdict(lambda: collections.defaultdict(set))      # brand -> chain -> product codes
+    for code, data in op.execute("select code, data from op_items"):
+        b = brand_of.get(code)
+        if b not in keep:
             continue
-        chain = ch.canon_match((loc.get("osm_brand") or "") + " " + (loc.get("osm_name") or ""))
-        cid = retail.ID_OF.get(chain) if chain else None
-        if not cid:
+        try:
+            loc = json.loads(data).get("location") or {}
+        except ValueError:
             continue
-        e = seen[b][cid]
-        e["codes"].add(code)
-        e["shops"].add(loc.get("osm_id") or loc.get("id"))
-        e["newest"] = max(e["newest"], o.get("date") or "")
-    out = os.path.join(HERE, "alt_index.db")
-    db = sqlite3.connect(out)
-    db.execute("drop table if exists brand_chain")
-    db.execute("create table brand_chain (brand text, chain_id text, products integer, shops integer, newest text, primary key (brand, chain_id))")
-    n = 0
-    for b, per in seen.items():
-        for cid, e in per.items():
-            if len(e["codes"]) >= a.min_products:
-                db.execute("insert into brand_chain values (?,?,?,?,?)", (b, cid, len(e["codes"]), len(e["shops"]), e["newest"]))
-                n += 1
-    db.commit()
-    print(f"{len(top)} top brands, {len({b for b, p in seen.items() if any(len(e['codes']) >= a.min_products for e in p.values())})} with a chain, {n} brand-chain rows")
+        chain = ch.canon(loc.get("osm_brand")) or ch.canon(loc.get("osm_name"))
+        if chain:
+            seen[b][chain].add(code)
+    out = []
+    for rank, b in enumerate(ranked, 1):
+        cs = sorted(((c, len(v)) for c, v in seen[b].items() if len(v) >= MIN_PRODUCTS), key=lambda x: -x[1])
+        out.append({"rank": rank, "brand": b, "scans": pop[b], "chains": [{"chain": c, "products": n} for c, n in cs]})
+    json.dump(out, open(OUT, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    with_chain = sum(1 for r in out if r["chains"])
+    print(f"{len(out)} brands, {with_chain} with at least one chain ({with_chain / max(1, len(out)):.0%}) -> {OUT}")
 
 
 if __name__ == "__main__":
-    main()
+    sys.path.insert(0, HERE)
+    main(int(sys.argv[1]) if len(sys.argv) > 1 else 2000)

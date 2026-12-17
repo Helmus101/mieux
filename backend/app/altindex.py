@@ -79,7 +79,7 @@ class AltIndex:
         return out
 
     def _brand_chains(self, c) -> Dict[str, List[str]]:
-        """brand (normalised) -> chains where several of its products were seen (table brand_chain, scripts/build_brand_chains.py). {} without the table."""
+        """brand (normalised) -> chains where several of its products were seen (table brand_chain, scripts/build_brand_chain_table.py). {} without the table."""
         sig = self._sig
         if getattr(self, "_bc_sig", None) != sig:
             try:
