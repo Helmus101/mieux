@@ -71,7 +71,7 @@ export default function Method() {
         </Collapsible>
         <Collapsible title="Comment elles sont classées">
           <p>Chaque onglet pèse trois critères : le prix, la nutrition et la nutrition par euro.</p>
-          <Weights name="Petit budget" v={[70, 25, 5]} />
+          <Weights name="Petit budget" v={[85, 12, 3]} />
           <Weights name="Équilibré" v={[35, 50, 15]} />
           <Weights name="Nutrition" v={[5, 90, 5]} />
           <div className="mt-legend"><span><i className="a" />Prix</span><span><i className="b" />Nutrition</span><span><i className="c" />Par euro</span></div>

@@ -12,7 +12,7 @@ affordable options because none is excellent. Confidence is tracked separately a
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
 PROFILES: Dict[str, Tuple[float, float, float]] = {       # (affordability, nutrition, efficiency)
-    "budget": (0.70, 0.25, 0.05),       # the cheapest decent product: price leads, nutrition keeps junk from the top
+    "budget": (0.85, 0.12, 0.03),       # the cheapest decent product: price clearly leads (was 70/25/5, too close to Balanced); the nutrition floor still damps junk
     "balanced": (0.35, 0.50, 0.15),     # the best value: quality for the money
     "nutrition": (0.05, 0.90, 0.05),    # the best quality: price only breaks ties
 }
