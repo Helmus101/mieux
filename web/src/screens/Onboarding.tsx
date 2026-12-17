@@ -1,5 +1,5 @@
 import { t, setLocale } from '@shared/i18n';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useProfile } from '@shared/stores';
 import InstallGuide from '../InstallGuide';
 import { hintHidden, shouldHint } from '../install';
@@ -21,7 +21,11 @@ export default function Onboarding() {
   const p = useProfile();
   const { go } = useNav();   // when onboarding ends the person lands on the scanner, wherever the URL pointed
   const [guide, setGuide] = useState(false);
-  const finish = () => { if (!p.priorities.length) p.setPriorities(['value']); p.finish(); countOnboarding(); go(routes.scan); };
+  // The press of "Commencer" is what is counted, so it is counted when pressed: on a phone the install guide comes next, and someone who
+  // leaves there (or switches to the home-screen icon) was missed when the count waited for the guide to close. Once per mount.
+  const counted = useRef(false);
+  const countOnce = () => { if (!counted.current) { counted.current = true; countOnboarding(); } };
+  const finish = () => { if (!p.priorities.length) p.setPriorities(['value']); p.finish(); countOnce(); go(routes.scan); };
   // A new phone user in a browser tab is walked through adding the app to the home screen before the first scan.
   if (guide) return <InstallGuide onDone={finish} />;
   // On a laptop or a tablet the scanner has no camera worth using: the page is one big QR code, and "continue here" is a small link.
@@ -45,7 +49,7 @@ export default function Onboarding() {
         <p className="mut sm" role="note" style={{ marginTop: 14, lineHeight: 1.45 }}>{t('welcome.prices')}</p>
       </div>
       {COUNTRIES.length > 1 && <Segmented value={p.country ?? 'FR'} onChange={(k) => p.setCountry(k as Country)} options={COUNTRIES.map((c) => ({ key: c, label: t('country.' + c) }))} />}
-      <Button primary onPress={() => (shouldHint() && !hintHidden() ? setGuide(true) : finish())}>{t('welcome.start')}</Button>
+      <Button primary onPress={() => { countOnce(); if (shouldHint() && !hintHidden()) setGuide(true); else finish(); }}>{t('welcome.start')}</Button>
     </main>
   );
 }
