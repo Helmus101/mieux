@@ -516,6 +516,15 @@ def _person(request: Request) -> Optional[str]:
     return _person_hash(sid)
 
 
+_AUTOMATED_UA = re.compile(r"bot|crawl|spider|headless|playwright|puppeteer|selenium|phantom|lighthouse|curl|wget|python|httpx|go-http|node-fetch|axios|postman|monitor|uptime", re.I)
+
+
+def _automated(request: Request) -> bool:
+    """A script, crawler or test browser, not a person: it is never added to the usage totals (visits, onboarding, scans)."""
+    ua = request.headers.get("user-agent") or ""
+    return not ua or bool(_AUTOMATED_UA.search(ua))
+
+
 def _referrer(request: Request) -> str:
     ref = request.headers.get("referer") or ""
     if not ref:
@@ -528,6 +537,8 @@ def _referrer(request: Request) -> str:
 def usage_visit(request: Request, body: VisitIn, s: Session = Depends(get_db)):
     """Batch visit logging to reduce DB write contention at scale. Writes in background (max 30s delay).
     Tracks visitor counts, surface (landing page vs app), and person identifiers for retention analytics."""
+    if _automated(request):
+        return {"ok": True}
     day, visitor, person = date.today().isoformat(), _visitor(request), _person(request)
     referrer = _referrer(request)
     # Add to batch queue (will write to DB after 10 visits or 30 seconds)
@@ -540,7 +551,8 @@ def usage_visit(request: Request, body: VisitIn, s: Session = Depends(get_db)):
 @limiter.limit("10/minute")
 def usage_onboarding(request: Request, bg: BackgroundTasks):
     """+1 on the single "Get started" total in Supabase. No body, no user, no device is recorded."""
-    bg.add_task(supabase_sync.push_onboarding)
+    if not _automated(request):
+        bg.add_task(supabase_sync.push_onboarding)
     return {"ok": True}
 
 
@@ -1359,8 +1371,9 @@ def search(q: str, uid: str = Depends(user)):
 def add_scan(request: Request, body: Dict[str, str], bg: BackgroundTasks, uid: str = Depends(user), s: Session = Depends(get_db)):
     logger.info({"event": "scan_added", "barcode": body.get("barcode"), "person": _person_hash(uid)})  # never the raw session id in logs
     p = load_product(s, body["barcode"])
-    bg.add_task(supabase_sync.push_scan)   # +1 on the single total in Supabase: no product, no user
-    bg.add_task(supabase_sync.push_scan_person, _person_hash(uid))  # one row under a salted hash, never the session id
+    if not _automated(request):
+        bg.add_task(supabase_sync.push_scan)   # +1 on the single total in Supabase: no product, no user
+        bg.add_task(supabase_sync.push_scan_person, _person_hash(uid))  # one row under a salted hash, never the session id
     if not is_account(s, uid):  # a signed-in account stores nothing here: its scan total lives in Supabase
         s.add(db.Scan(user_id=uid, product_id=p["id"]))
         s.commit()

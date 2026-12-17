@@ -41,7 +41,7 @@ function visitorCookie(): string | null {
     return id;
   } catch { return null; }
 }
-export const countingOff = () => { try { return localStorage.getItem('mx_no_count') === '1' || navigator.doNotTrack === '1' || (navigator as unknown as { globalPrivacyControl?: boolean }).globalPrivacyControl === true; } catch { return false; } };
+export const countingOff = () => { try { return navigator.webdriver === true || localStorage.getItem('mx_no_count') === '1' || navigator.doNotTrack === '1' || (navigator as unknown as { globalPrivacyControl?: boolean }).globalPrivacyControl === true; } catch { return false; } };
 export function setCounting(on: boolean) {
   try {
     if (on) localStorage.removeItem('mx_no_count'); else { localStorage.setItem('mx_no_count', '1'); document.cookie = `${COOKIE}=; Max-Age=0; Path=/`; }
