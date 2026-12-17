@@ -222,8 +222,7 @@ export default function Alternatives() {
           <article key={e.product.id} className="acard" onClick={open}>
             <div className="aphoto">
               {e.product.imageUrl ? <img src={e.product.imageUrl} alt="" width={160} height={120} loading={i < 4 ? 'eager' : 'lazy'} decoding="async" /> : <span className="noimg" />}
-              {chain && !(e.product.chains ?? []).includes(chain) && (e.product.chainsLikely ?? []).includes(chain) && <span className="abadge w" title={t('alt.probableHint', { c: chainName(chain) })}>{t('alt.probable')}</span>}
-              {e.mv != null && <span className={'abadge ' + (e.mv >= 65 ? 'g' : e.mv >= 40 ? 'w' : 'b')} title={e.why}>{e.mv} {t('alt.valueShort')}</span>}
+                            {e.mv != null && <span className={'abadge ' + (e.mv >= 65 ? 'g' : e.mv >= 40 ? 'w' : 'b')} title={e.why}>{e.mv} {t('alt.valueShort')}</span>}
               <button className="flagbtn" aria-label={t('sub.notComparable')} title={t('sub.notComparable')} onClick={async (ev) => { ev.stopPropagation(); try { await api.substitutionVerdict(barcode!, e.product.id, 'not_comparable'); haptic('warning'); setHidden((h) => [...h, e.product.id]); setNote(t('sub.thanks')); setTimeout(() => setNote(null), 2000); } catch { /* offline: keep it */ } }}>⚑</button>
             </div>
             <div className="atext">
