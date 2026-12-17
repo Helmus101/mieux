@@ -727,7 +727,7 @@ Pâte à tartiner non chocolatée	\b(pate a tartiner|creme a tartiner|spread|tar
 Pâte à tartiner salée ou végétale	\b(tartinade|tartinable|spread|houmous.{0,0}|creme (vegetale|de legumes)|rillettes? vegetales?|pate vegetale|pate vegetal)\b	-	-
 Barre hyperprotéinée	\b(barres?|bar)\b.{0,15}\b(proteinee?s?|proteine|protein|hyperproteinee?)\b|\bprotein bar\b|\bquest bar\b|\bbarre proteinee\b	protein bars|protein-bars|high protein bars	-
 Barre énergétique	\b(barres?|bar)\b.{0,12}\b(energetique|energy|sport|effort|energie|detente|iso ?star)\b|\benergy bar\b|\bpowerbar\b|\bclif bar\b|\bnakd\b|\boat bar\b	energy bars|sport bars|sports bars	-
-Barre de céréales chocolatée	\b(barre|bar)\b.{0,15}\b(cereales?|granola|avoine|muesli|oat)\b.{0,15}\b(chocolat|choco|cacao|chocolate)\b|\b(chocolat|choco)\b.{0,12}\bbarres? de cereales?\b|\bnature valley.{0,0}chocolat|\bgrany chocolat\b	chocolate cereal bars|cereal bars with chocolate	-
+Barre de céréales chocolatée	\b(barres?|bar)\b.{0,15}\b(cereales?|granola|avoine|muesli|oat)\b.{0,25}\b(chocolat|choco|cacao|chocolate)\b|\b(chocolat|choco)\b.{0,12}\bbarres? de cereales?\b|\bnature valley.{0,0}chocolat|\bgrany chocolat\b	chocolate cereal bars|cereal bars with chocolate	-
 Barre aux noix et graines	\b(barres?|bar)\b.{0,15}\b(noix|noisettes?|amandes?|graines|cacahuetes?|cajou|peanuts?|nuts?|seeds?|pistaches?)\b	nut bars|seed bars|nuts and seeds bars	-
 Barre aux fruits	\b(barres?|bar)\b.{0,15}\b(fruits?|dattes?|abricots?|fraises?|pommes?|cranberr\w*|figues?|mangues?|framboises?)\b|\bfruit bar\b|\blarabar\b|\bfruit leather\b|\bcuir de fruit\b	fruit bars|fruit-bars	-
 Barre de petit-déjeuner	\b(barres?|bar)\b.{0,15}\b(petit dejeuner|breakfast|belvita|miel)\b|\bbreakfast bar\b	breakfast bars	-

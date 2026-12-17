@@ -19,6 +19,8 @@ def test_every_rule_resolves_and_nothing_matches_everything():
     ("Chocolat noir 70 %", [], "Chocolat noir 70 % cacao"),
     ("Blanc de dinde", ["en:prepared-meats", "en:poultry-hams", "en:cooked-turkey-breast-slices"], "Jambon de dinde"),
     ("Escalope de dinde", ["en:meats", "en:turkey-escalopes"], "Escalope de dinde"),
+    ("Barres de céréales chocolat noir", ["en:cereal-bars"], "Barre de céréales chocolatée"),
+    ("Barres de céréales aux fruits rouges", ["en:cereal-bars"], "Barre de céréales"),
     ("Coca-Cola Zero 1,5 L", [], "Cola sans sucre"),
     ("Jambon blanc découenné", [], "Jambon blanc découenné dégraissé"),
     ("Emmental râpé", [], "Emmental râpé"),
