@@ -116,7 +116,10 @@ export default function Alternatives() {
       return true;
     });
   };
-  const ranked = listOf(rk);
+  // A store filter that leaves nothing falls back to the other stores, with a note, instead of an empty screen.
+  const inChain = listOf(rk);
+  const chainFallback = !!chain && !myChains.length && inChain.length === 0 && !!r && !busy;
+  const ranked = chainFallback ? listOf(rk, true) : inChain;
   const shown = ranked.slice(0, showMore ? 10 : 3);
   // Store list on Valeur and Qualité
   const chainOptions = (() => {
@@ -196,6 +199,7 @@ export default function Alternatives() {
       </>}
       {err && <EmptyState compact icon="alert" title={err.title} actions={<Button primary onPress={() => setTry((n) => n + 1)}>{t('errs.retry')}</Button>}>{err.why}</EmptyState>}
       {none && <EmptyState compact icon="basket" title={t('emptyAlt.noneTitle')} actions={<Button primary onPress={() => go(routes.scan)}>{t('product.nf.scanAgain')}</Button>}>{t('emptyAlt.noneWhy')}</EmptyState>}
+      {chainFallback && shown.length > 0 && <Card><b>{t('alt.noChainTitle', { c: chainName(chain) })}</b><Muted>{t('alt.noChainOthers')}</Muted></Card>}
       {r && !busy && !none && !shown.length && (() => {
         const os = r?.original?.score?.total;
         const m = chain ? { title: t('alt.noChainTitle', { c: chainName(chain) }), why: t('alt.noChainWhy'), action: <Button small onPress={() => setChain(null)}>{t('alt.allChains')}</Button> }
