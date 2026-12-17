@@ -940,6 +940,8 @@ def rank_best_value(orig: Dict[str, Any], pool: List[Dict[str, Any]], prices: Di
             "tradeoffs": _tradeoffs(orig, c, sim, lang),
             "why": why,
             "value_score": val_score,
+            # The same price-quality score the product page shows (percentile within the whole type), independent of the profile: ranking uses value_score, display uses this.
+            "market_value_score": (lambda vi: vi["value_score"] if vi else None)(value_index.value_index(taxonomy.classify(c).get("type"), c_sc, p)),
             "quality_score": c_sc,
             "affordability_score": aff["score"],
             "efficiency_score": e_pct,
