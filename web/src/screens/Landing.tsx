@@ -81,10 +81,15 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
         </dl>
       </section>
 
-      <section className="lp-sec" id="mairies">
+      <section className="lp-sec lp-partner" id="mairies">
         <h2>{t('land.cityTitle')}</h2>
         <p className="lp-lead">{t('land.cityLead')}</p>
-        <div className="lp-cta"><a className="lp-btn lp-btn-lg" href={`mailto:${CONTACT}`}>{t('land.cityCta')}</a><p className="lp-trust">{CONTACT}</p></div>
+        <div className="lp-rule-grid">
+          {(['city1', 'city2', 'city3'] as const).map((k) => (
+            <div className="lp-rule" key={k}><b>{t('land.' + k + 't')}</b><p>{t('land.' + k + 'd')}</p></div>
+          ))}
+        </div>
+        <div className="lp-cta"><a className="lp-btn lp-btn-lg" href={`mailto:${CONTACT}?subject=${encodeURIComponent(t('land.citySubject'))}`}>{t('land.cityCta')}</a><p className="lp-trust">{CONTACT}</p></div>
       </section>
 
       {desktop && (

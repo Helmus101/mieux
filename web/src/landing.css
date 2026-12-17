@@ -306,3 +306,7 @@ body:has(.landing){margin:0}   /* the landing does not load the app stylesheet: 
 @media (max-width:860px){.lp-hero{text-align:center}.lp-hero-copy{align-items:center}.lp-cta{justify-content:center}.lp-h1{font-size:clamp(48px,15vw,84px)}}
 @media (max-width:520px){.lp-hero{padding-top:56px}.lp-rule{padding:28px 24px 32px}}
 @media (prefers-contrast:more){.landing{--soft:#33423A}.lp-rule{box-shadow:0 0 0 1px var(--ink)}}
+
+/* Partnerships block: a wider title, cards left-aligned under a centred header */
+.lp-partner h2{max-width:20ch;margin-inline:auto}
+.lp-partner .lp-lead{max-width:56ch;margin-inline:auto}
