@@ -10,6 +10,12 @@ import '../landing.css';
 const _savedLang = load<{ language?: string } | null>('fiq_profile', null)?.language;
 setLocale(isLang(_savedLang) ? _savedLang : detectLang());
 
+// Drawn, not emoji: Windows shows flag emoji as two letters.
+const FLAGS: Record<string, JSX.Element> = {
+  fr: <svg viewBox="0 0 3 3" aria-hidden><path fill="#002654" d="M0 0h1v3H0z" /><path fill="#fff" d="M1 0h1v3H1z" /><path fill="#CE1126" d="M2 0h1v3H2z" /></svg>,
+  en: <svg viewBox="15 0 30 30" preserveAspectRatio="xMidYMid slice" aria-hidden><clipPath id="ukc"><path d="M30 15h30v15zv15H0zH0V0zV0h30z" /></clipPath><path fill="#012169" d="M0 0h60v30H0z" /><path stroke="#fff" strokeWidth="6" d="M0 0l60 30m0-30L0 30" /><path stroke="#C8102E" strokeWidth="4" clipPath="url(#ukc)" d="M0 0l60 30m0-30L0 30" /><path stroke="#fff" strokeWidth="10" d="M30 0v30M0 15h60" /><path stroke="#C8102E" strokeWidth="6" d="M30 0v30M0 15h60" /></svg>,
+};
+
 const CONTACT = 'bonjourmieuxmanger@gmail.com';
 
 // What a score-only scanner does not do: the four things the app adds.
@@ -38,9 +44,11 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
       <header className="lp-nav">
         <a className="lp-word" href="/" aria-label="Mieux"><img src="/logo.svg" alt="" width={24} height={24} />mieux</a>
         <div className="lp-nav-end">
-          <select className="lp-lang" aria-label={t('profile.language')} value={lang} onChange={(e) => pick(e.target.value)}>
-            {LANGS.map((l) => <option key={l.code} value={l.code} lang={l.code}>{l.name}</option>)}
-          </select>
+          <div className="lp-langs" role="group" aria-label={t('profile.language')}>
+            {LANGS.map((l) => (
+              <button key={l.code} type="button" className="lp-flag" lang={l.code} aria-label={l.name} title={l.name} aria-pressed={lang === l.code} onClick={() => pick(l.code)}>{FLAGS[l.code]}</button>
+            ))}
+          </div>
           <button className="lp-btn lp-btn-sm" onClick={onEnter}>{t('land.cta')}</button>
         </div>
       </header>
@@ -119,7 +127,7 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
       </main>
 
       <footer className="lp-foot">
-        <span>{t('land.foot')} · <a href="/stats">{t('usage.link')}</a> · <a href="/blog">Blog</a> · <a href="/mentions-legales">Mentions légales</a> · <a href="/confidentialite">Confidentialité</a> · <a href="/cgu">CGU</a><br /><span className="lp-measure">{t('land.measure')}</span><br />© {new Date().getFullYear()} Mieux. Tous droits réservés.<br />{t('land.contact')} <a href={`mailto:${CONTACT}`}>{CONTACT}</a></span>
+        <span>{t('land.foot')} · <a href="/blog">Blog</a> · <a href="/mentions-legales">Mentions légales</a> · <a href="/confidentialite">Confidentialité</a> · <a href="/cgu">CGU</a><br /><span className="lp-measure">{t('land.measure')}</span><br />© {new Date().getFullYear()} Mieux. Tous droits réservés.<br />{t('land.contact')} <a href={`mailto:${CONTACT}`}>{CONTACT}</a></span>
         <button className="lp-link" onClick={onEnter}>{t('land.cta')}</button>
       </footer>
     </div>
