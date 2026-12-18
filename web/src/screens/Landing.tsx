@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import qrcode from 'qrcode-generator';
-import { t, setLocale, detectLang, isLang, LANGS, getLocale } from '@shared/i18n';
+import { t, setLocale, isLang, LANGS, getLocale } from '@shared/i18n';
 import { load } from '@shared/storage';
 import { useProfile } from '@shared/stores';
 import { isDesktop } from '../mobileDetect';
@@ -8,7 +8,7 @@ import '../landing.css';
 
 // The landing uses the language saved in the app profile, else the browser's language (French when neither matches).
 const _savedLang = load<{ language?: string } | null>('fiq_profile', null)?.language;
-setLocale(isLang(_savedLang) ? _savedLang : detectLang());
+setLocale(isLang(_savedLang) ? _savedLang : 'fr');   // French unless the person chose otherwise
 
 // Drawn, not emoji: Windows shows flag emoji as two letters.
 const FLAGS: Record<string, JSX.Element> = {

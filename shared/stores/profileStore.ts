@@ -5,7 +5,7 @@ import { PARIS_DEFAULT } from '../zones';
 import { setStrict } from '../config';
 import { chainsFor, COUNTRIES, MARKET, type Country } from '../chains';
 import { setMoneyCountry } from '../utils/money';
-import { detectLang, setLocale, type Lang } from '../i18n';
+import { setLocale, type Lang } from '../i18n';
 
 export type Diet = 'omnivore' | 'vegetarian' | 'vegan';
 export type Language = Lang;
@@ -54,7 +54,8 @@ const detectCountry = (): Country => {
   } catch { /* no Intl: stay with France */ }
   return 'FR';
 };
-const freshProfile = (): Profile => { const country = detectCountry(); return { onboarded: false, priorities: [], diet: 'omnivore', allergens: [], name: '', place: null, chains: [], strictAdditives: true, autoCamera: false, language: country === 'US' ? 'en' : detectLang(), country }; };
+// French by default for everyone (not the browser's language); it is changed in Profil.
+const freshProfile = (): Profile => { const country = detectCountry(); return { onboarded: false, priorities: [], diet: 'omnivore', allergens: [], name: '', place: null, chains: [], strictAdditives: true, autoCamera: false, language: 'fr', country }; };
 const init: Profile = freshProfile();
 // Always use strict mode (Yuka-like) by default
 setStrict(true);
