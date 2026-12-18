@@ -58,7 +58,7 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
         <div className="lp-hero-copy">
           <h1 className="lp-h1">{t('land.h1a')} <span className="lp-h1-tail">{t('land.h1b')}</span></h1>
           <div className="lp-cta">
-            <button className="lp-btn lp-btn-lg" onClick={onEnter}>{t('land.cta')}</button>
+            <button className="lp-btn lp-btn-lg" onClick={onEnter}>{t('land.ctaMain')}</button>
             <p className="lp-trust">{t('land.ctaFree')}</p>
           </div>
         </div>
@@ -88,7 +88,7 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
       <section className="lp-sec" id="budget">
         <h2>{t('land.budgetTitle')}</h2>
         <dl className="lp-vs">
-          {(['b1', 'b2', 'b3', 'b4'] as const).map((k) => (
+          {(['b1', 'b2', 'b4'] as const).map((k) => (
             <div className="lp-vs-row" key={k}>
               <dt>{t('land.' + k + 't')}</dt>
               <dd className="lp-us">{t('land.' + k + 'd')}</dd>
@@ -121,13 +121,13 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
       <section className="lp-sec lp-final">
         <h2>{t('land.finalTitle')}</h2>
         <p className="lp-lead">{t('land.finalSub')}</p>
-        <div className="lp-cta"><button className="lp-btn lp-btn-lg" onClick={onEnter}>{t('land.cta')}</button></div>
+        <div className="lp-cta"><button className="lp-btn lp-btn-lg" onClick={onEnter}>{t('land.ctaMain')}</button></div>
       </section>
 
       </main>
 
       <footer className="lp-foot">
-        <span>{t('land.foot')} · <a href="/blog">Blog</a> · <a href="/mentions-legales">Mentions légales</a> · <a href="/confidentialite">Confidentialité</a> · <a href="/cgu">CGU</a><br /><span className="lp-measure">{t('land.measure')}</span><br />© {new Date().getFullYear()} Mieux. Tous droits réservés.<br />{t('land.contact')} <a href={`mailto:${CONTACT}`}>{CONTACT}</a></span>
+        <span>{t('land.foot')} · <a href="/blog">Blog</a> · <a href="/mentions-legales">{t('profile.legal')}</a> · <a href="/confidentialite">{t('profile.privacy')}</a> · <a href="/cgu">{t('profile.terms')}</a><br /><span className="lp-measure">{t('land.measure')}</span><br />{t('profile.rights', { y: new Date().getFullYear() })}<br />{t('land.contact')} <a href={`mailto:${CONTACT}`}>{CONTACT}</a></span>
         <button className="lp-link" onClick={onEnter}>{t('land.cta')}</button>
       </footer>
     </div>
