@@ -1,13 +1,14 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import qrcode from 'qrcode-generator';
-import { t, setLocale } from '@shared/i18n';
+import { t, setLocale, detectLang, isLang, LANGS, getLocale } from '@shared/i18n';
 import { load } from '@shared/storage';
+import { useProfile } from '@shared/stores';
 import { isDesktop } from '../mobileDetect';
 import '../landing.css';
 
-// The landing honours the language saved in the app profile (French by default).
+// The landing uses the language saved in the app profile, else the browser's language (French when neither matches).
 const _savedLang = load<{ language?: string } | null>('fiq_profile', null)?.language;
-if (_savedLang === 'fr' || _savedLang === 'en') { setLocale(_savedLang); document.documentElement.lang = _savedLang; }
+setLocale(isLang(_savedLang) ? _savedLang : detectLang());
 
 const CONTACT = 'bonjourmieuxmanger@gmail.com';
 
@@ -22,6 +23,8 @@ function Qr({ url }: { url: string }) {
 export default function Landing({ onEnter }: { onEnter: () => void }) {
   const desktop = isDesktop();
   const root = useRef<HTMLDivElement>(null);
+  const [lang, setLang] = useState(getLocale());
+  const pick = (l: string) => { if (!isLang(l)) return; useProfile.getState().setLanguage(l); setLang(l); };
   // Sections ease in as they scroll into view; the hidden state only exists once this runs, so without JS nothing is hidden.
   useEffect(() => {
     const el = root.current; if (!el || !('IntersectionObserver' in window)) return;
@@ -34,7 +37,12 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
     <div className="landing" ref={root}>
       <header className="lp-nav">
         <a className="lp-word" href="/" aria-label="Mieux"><img src="/logo.svg" alt="" width={24} height={24} />mieux</a>
-        <button className="lp-btn lp-btn-sm" onClick={onEnter}>{t('land.cta')}</button>
+        <div className="lp-nav-end">
+          <select className="lp-lang" aria-label={t('profile.language')} value={lang} onChange={(e) => pick(e.target.value)}>
+            {LANGS.map((l) => <option key={l.code} value={l.code} lang={l.code}>{l.name}</option>)}
+          </select>
+          <button className="lp-btn lp-btn-sm" onClick={onEnter}>{t('land.cta')}</button>
+        </div>
       </header>
 
       <main>

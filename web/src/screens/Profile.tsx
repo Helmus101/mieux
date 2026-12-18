@@ -1,5 +1,5 @@
 import { api } from '@shared/api/client';
-import { t, setLocale } from '@shared/i18n';
+import { t, isLang, LANGS } from '@shared/i18n';
 import { clearAll } from '@shared/storage';
 import { wipeLocalData } from '../wipe';
 import { countingOff, setCounting } from '../usage';
@@ -32,7 +32,7 @@ export default function Profile() {
         <input value={p.name ?? ''} onChange={(e) => p.setName(e.target.value)} placeholder={t('about.namePh')} autoComplete="given-name" />
       </Section>
       <Section title={t('profile.language')}>
-        <Segmented value={p.language ?? 'fr'} onChange={(k) => { p.setLanguage(k as 'fr' | 'en'); setLocale(k as 'fr' | 'en'); setTick((n) => n + 1); }} options={[{ key: 'fr', label: 'Français' }, { key: 'en', label: 'English' }]} />
+        <Segmented value={p.language ?? 'fr'} onChange={(k) => { if (isLang(k)) { p.setLanguage(k); setTick((n) => n + 1); } }} options={LANGS.map((l) => ({ key: l.code, label: l.name }))} />
       </Section>
       {COUNTRIES.length > 1 && <Section title={t('profile.country')}>
         {COUNTRIES.length > 1 && <Segmented value={p.country ?? 'FR'} onChange={(k) => p.setCountry(k as Country)} options={COUNTRIES.map((c) => ({ key: c, label: t('country.' + c) }))} />}

@@ -5,10 +5,10 @@ import { PARIS_DEFAULT } from '../zones';
 import { setStrict } from '../config';
 import { chainsFor, COUNTRIES, MARKET, type Country } from '../chains';
 import { setMoneyCountry } from '../utils/money';
-import { setLocale } from '../i18n';
+import { detectLang, setLocale, type Lang } from '../i18n';
 
 export type Diet = 'omnivore' | 'vegetarian' | 'vegan';
-export type Language = 'fr' | 'en';
+export type Language = Lang;
 /** How the value score weighs affordability against nutrition. Budget first by default; the shopper chooses, nobody asks about income. */
 export type ValueProfile = 'budget' | 'balanced' | 'nutrition';
 export const VALUE_PROFILES: ValueProfile[] = ['budget', 'balanced', 'nutrition'];
@@ -54,7 +54,7 @@ const detectCountry = (): Country => {
   } catch { /* no Intl: stay with France */ }
   return 'FR';
 };
-const freshProfile = (): Profile => { const country = detectCountry(); return { onboarded: false, priorities: [], diet: 'omnivore', allergens: [], name: '', place: null, chains: [], strictAdditives: true, autoCamera: false, language: country === 'US' ? 'en' : 'fr', country }; };
+const freshProfile = (): Profile => { const country = detectCountry(); return { onboarded: false, priorities: [], diet: 'omnivore', allergens: [], name: '', place: null, chains: [], strictAdditives: true, autoCamera: false, language: country === 'US' ? 'en' : detectLang(), country }; };
 const init: Profile = freshProfile();
 // Always use strict mode (Yuka-like) by default
 setStrict(true);
@@ -79,7 +79,7 @@ export const useProfile = create<State>((set, get) => {
     // At most two priorities: picking a third replaces the oldest.
     setName: (n) => { set({ name: n }); persist({ ...get(), name: n }); },
     setAutoCamera: (v) => { set({ autoCamera: v }); persist({ ...get(), autoCamera: v }); },
-    setLanguage: (l) => { set({ language: l }); persist({ ...get(), language: l }); },
+    setLanguage: (l) => { setLocale(l); set({ language: l }); persist({ ...get(), language: l }); },
     // Switching country drops chains that do not exist there, so a French chain never filters US results.
     setCountry: (c) => { const ids = new Set(chainsFor(c).map((x) => x.id)); const chains = (get().chains ?? []).filter((id) => ids.has(id)); const language: Language = MARKET[c].autoLanguage ?? get().language ?? 'fr';  // choosing the United States switches the app to English; the language can still be changed afterwards
       api.setCountry(c); setMoneyCountry(c); setLocale(language); set({ country: c, chains, language }); persist({ ...get(), country: c, chains, language }); },

@@ -36,7 +36,7 @@ ignored (`OpenPricesClient._regular`). Before this, promos pulled 1,631 product 
 No logins. The web app generates a session id and sends it as `X-Session-Id`; that id is the user. It also sends
 `X-Country: FR|US` (profile setting, default FR), and each market has its own data: chains (`retail.py`, `chains.py`,
 `retail.in_market()`), currency (`market.currency()`, `market.localize_money`) and Open Prices copy. `soldInFrance` on a
-product means "sold in the request's market" (name kept for cached rows). Code that fans out to a `ThreadPoolExecutor`
+product means "sold in the request's market" (name kept for cached rows). UI language: `LANGS` in `shared/i18n/index.ts` is the one list; a first visit follows the browser's language, and the landing and Profile switches are built from it. To add a language, copy `en.ts`, translate it, register it there; `i18n-parity.test.ts` fails on any untranslated phrase. Code that fans out to a `ThreadPoolExecutor`
 must use `_ctx_map` so worker threads keep the request's market. Category price estimates exist for France only.
 
 The US is out of scope for now: its Open Food Facts copy is not on the server (US requests use the live OFF API). To

@@ -310,3 +310,6 @@ body:has(.landing){margin:0}   /* the landing does not load the app stylesheet: 
 /* Partnerships block: a wider title, cards left-aligned under a centred header */
 .lp-partner h2{max-width:20ch;margin-inline:auto}
 .lp-partner .lp-lead{max-width:56ch;margin-inline:auto}
+.lp-nav-end{display:flex;align-items:center;gap:8px}
+.lp-lang{min-height:44px;padding:0 28px 0 12px;border:1px solid var(--line);border-radius:999px;background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23888' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 11px center;color:var(--ink);font:inherit;font-size:13px;appearance:none;-webkit-appearance:none;cursor:pointer}
+.lp-lang:focus-visible{outline:2px solid currentColor;outline-offset:2px}
