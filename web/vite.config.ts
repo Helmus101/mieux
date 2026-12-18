@@ -19,6 +19,14 @@ function appVersion(): string {
  * Set VITE_SITE_URL (e.g. https://mieux.app) in the Vercel project; without it the page still ships,
  * with relative social image URLs and no sitemap, rather than pointing Google at a guessed domain.
  */
+/** Pages with their own address: each gets its own head in the built HTML, so its canonical is not the home page's. Keep titles in step with the screens' usePageMeta. */
+const STATIC_PAGES: [string, string, string][] = [
+  ['methode', 'Transparence · Mieux', 'Comment Mieux calcule ses notes, ses prix et ses classements.'],
+  ['mentions-legales', 'Mentions légales · Mieux', 'Éditeur, hébergement et contact de Mieux.'],
+  ['confidentialite', 'Politique de confidentialité · Mieux', 'Les données que Mieux utilise, pourquoi, et le choix de refuser l’enregistrement de l’usage.'],
+  ['cgu', 'Conditions d’utilisation · Mieux', 'Les conditions d’utilisation de Mieux.'],
+];
+
 function seo(siteUrl: string) {
   const base = siteUrl.replace(/\/+$/, '');
   const abs = (p: string) => (base ? base + p : p);
@@ -57,7 +65,7 @@ function seo(siteUrl: string) {
       const urls = [
         `<url><loc>${base}/</loc><lastmod>${blogPosts[0].iso}</lastmod><changefreq>weekly</changefreq><priority>1.0</priority></url>`,
         `<url><loc>${base}/blog</loc><lastmod>${blogPosts[0].iso}</lastmod><changefreq>weekly</changefreq><priority>0.7</priority></url>`,
-        ...['mentions-legales', 'confidentialite', 'cgu'].map(s => `<url><loc>${base}/${s}</loc><changefreq>yearly</changefreq><priority>0.2</priority></url>`),
+        ...['methode', 'mentions-legales', 'confidentialite', 'cgu'].map(s => `<url><loc>${base}/${s}</loc><changefreq>yearly</changefreq><priority>0.2</priority></url>`),
         ...blogPosts.map(post => `<url><loc>${base}/blog/${post.slug}</loc><lastmod>${post.iso}</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>`),
       ];
       this.emitFile({
@@ -77,6 +85,9 @@ ${urls.join('\n  ')}
       const shell = readFileSync(shellPath, 'utf8');
       const emit = (rel: string, source: string) => { const f = here('dist/' + rel); mkdirSync(path.dirname(f), { recursive: true }); writeFileSync(f, source); };
       emit('blog/index.html', pageHtml(shell, { title: 'Blog · Mieux', desc: BLOG_DESC, path: '/blog', type: 'website', ld: { '@context': 'https://schema.org', '@type': 'Blog', name: 'Blog Mieux', url: abs('/blog'), inLanguage: 'fr', publisher: ORG } }));
+      for (const [slug, title, desc] of STATIC_PAGES) {
+        emit(`${slug}/index.html`, pageHtml(shell, { title, desc, path: `/${slug}`, type: 'website', ld: { '@context': 'https://schema.org', '@type': 'WebPage', name: title, url: abs(`/${slug}`), inLanguage: 'fr', isPartOf: { '@type': 'WebSite', name: 'Mieux', url: abs('/') } } }));
+      }
       for (const b of blogPosts) {
         emit(`blog/${b.slug}/index.html`, pageHtml(shell, { title: `${b.title} · Mieux`, desc: b.excerpt, path: `/blog/${b.slug}`, type: 'article', ld: { '@context': 'https://schema.org', '@type': 'BlogPosting', headline: b.title, description: b.excerpt, datePublished: b.iso, dateModified: b.iso, inLanguage: 'fr', mainEntityOfPage: abs(`/blog/${b.slug}`), image: abs('/og-image.png'), author: ORG, publisher: ORG } }));
       }

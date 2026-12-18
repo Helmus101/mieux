@@ -1,6 +1,7 @@
 import { useLocation, Link } from 'react-router-dom';
 import { NavBar, Screen, Card } from '../ui';
 import { useState } from 'react';
+import { usePageMeta } from '../pageMeta';
 import { clarityChoice, setClarity } from '../clarity';
 
 function ClarityOptOut() {
@@ -74,6 +75,7 @@ const pages: Record<string, { title: string; body: JSX.Element }> = {
 export default function Legal() {
   const page = useLocation().pathname.replace(/^\//, '');
   const p = pages[page] || pages['mentions-legales'];
+  usePageMeta(`${p.title} · Mieux`);
   return (
     <Screen>
       <NavBar title={p.title} />
