@@ -33,3 +33,5 @@ Beurre demi-sel | Beurre salé
 Plat surgelé de viande ou volaille en sauce | Lasagnes, pâtes, gratins et hachis surgelés | Plat surgelé de poisson ou fruits de mer | Plat surgelé végétarien | Autre plat cuisiné surgelé
 # Cereal bars: the same shelf for a shopper (protein and energy bars are a different need, candy bars are chocolate)
 Barre de céréales | Barre de céréales chocolatée | Barre aux fruits | Barre aux noix et graines | Barre de petit-déjeuner
+# Muesli and granola: protein muesli is thin (4 priced products), so it fills from the other muesli types on the same shelf
+Céréales protéinées | Muesli nature | Muesli aux fruits | Muesli croustillant | Granola | Céréales riches en fibres
