@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { formatCents } from '@shared/utils/format';
 import { Screen, NavBar, LargeTitle, Button, Muted, Group, Cell, Confirm } from '../ui';
 import { routes, useNav } from '../nav';
+import { PartnerNote } from '../partner';
 
 /** Courses: the shopping destination. Saved products (from a product page or from the alternatives), plus the tools that work on them. */
 export default function List() {
@@ -14,6 +15,7 @@ export default function List() {
     <Screen>
       <NavBar />
       <LargeTitle sub={saved.length ? t('list.count', { n: saved.length }) : undefined}>{t('tabs.list')}</LargeTitle>
+      <PartnerNote onChange={() => go(routes.profile)} />
       {saved.length ? <>
         <Group>{saved.map((s) => (
           <Cell key={s.id} image={s.product.imageUrl || null} chevron onPress={() => go(routes.product(s.id))}>
