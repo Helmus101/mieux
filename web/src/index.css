@@ -1272,3 +1272,7 @@ h2{margin:40px 0 12px}
 
 .partner-note{display:flex;align-items:center;gap:12px;margin:8px 0 14px;padding:10px 14px;border-radius:12px;background:var(--surface,#fff);box-shadow:0 0 0 1px var(--line,rgba(0,0,0,.12));font-size:14px;line-height:1.4;color:var(--mut)}
 .partner-note button{flex:none;min-height:44px;min-width:44px;padding:0 12px;border:0;background:none;color:var(--ink);font-weight:600;font-size:14px;text-decoration:underline}
+.partner-cam{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 68px);transform:translateX(-50%);z-index:3;display:flex;align-items:center;gap:6px;max-width:calc(100% - 32px);padding:4px 4px 4px 14px;border-radius:999px;background:rgba(15,20,18,.72);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#fff;font-size:14px;line-height:1.2;white-space:nowrap}
+.partner-cam span{overflow:hidden;text-overflow:ellipsis}
+.partner-cam button{flex:none;min-height:44px;min-width:44px;padding:0 14px;border:0;border-radius:999px;background:rgba(255,255,255,.18);color:#fff;font-weight:600;font-size:14px}
+@media (prefers-contrast:more){.partner-cam{background:#000}}

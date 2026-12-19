@@ -5,6 +5,7 @@ import { haptic } from '../ui';
 import { scanClick } from '../haptics';
 import { routes, useNav } from '../nav';
 import ScanPeek from '../ScanPeek';
+import { PartnerNote } from '../partner';
 import { Cancelled, closeCamera, decodeImage, openCamera, preloadDecoder, scanBarcodes, setTorch, torchSupported, type SeenBox } from '../scanner';
 
 // Products are identified by their barcode only: from the live camera or from a photo of the barcode. No typed codes, no name search.
@@ -62,6 +63,7 @@ export default function Scan() {
         <button className="cam-btn" onClick={close} aria-label={t('common.back')}><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
         {canTorch && on && <button className={'cam-btn' + (torch ? ' lit' : '')} onClick={flip} aria-label={t('scan.torch')}><svg viewBox="0 0 24 24"><path d="M7 3h10l-2 7v3l-3 3-3-3v-3zM12 16v5" /></svg></button>}
       </div>
+      <PartnerNote cam onChange={() => go(routes.profile)} />
       {peek && <ScanPeek code={peek} onClose={() => { locked.current = false; setPeek(null); }} onExpandedChange={(v) => { locked.current = v; }} />}
       <div className="cam-bottom">
         {err ? <p className="cam-err">{err}</p> : <p>{on ? t('scan.point') : starting ? t('scan.opening') : t('simple.camNeeded')}</p>}

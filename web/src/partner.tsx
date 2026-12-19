@@ -62,11 +62,17 @@ export function applyPartnerLink(): void {
 }
 
 /** The plain statement shown while the link's store is the only selected store. Gone as soon as the person changes their stores. */
-export function PartnerNote({ onChange }: { onChange?: () => void }) {
+export function PartnerNote({ onChange, cam }: { onChange?: () => void; cam?: boolean }) {
   const chains = useProfile((s) => s.chains) ?? [];
   const id = get();
   const name = FR_CHAINS.find((c) => c.id === id)?.name;
   if (!id || !name || chains.length !== 1 || chains[0] !== id) return null;
+  if (cam) return (   // over the camera: one short line in a dark pill, with the same one-tap change
+    <div className="partner-cam" role="note">
+      <span>{t('partner.cam', { name })}</span>
+      {onChange && <button type="button" onClick={onChange}>{t('partner.change')}</button>}
+    </div>
+  );
   return (
     <div className="partner-note" role="note">
       <span>{t('partner.note', { name })}</span>
