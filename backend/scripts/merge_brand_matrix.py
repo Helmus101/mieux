@@ -1,0 +1,84 @@
+"""Merge a brand x chain availability sheet (xlsx, sheet "Matrice": one row per brand, one column per chain, Yes/No/Unknown) into
+alt_index.db (table brand_chain, source='matrix').
+
+Only "Yes" cells are added; "No" and "Unknown" add nothing. The sheet is an inference from each chain's assortment structure,
+not a scrape of its catalogue, so these rows are kept apart (source='matrix', never overwriting an Open Prices or web-checked row).
+    python -m scripts.merge_brand_matrix ~/Downloads/Marques_epicerie_France_17_enseignes.xlsx [--dry-run] [--db alt_index.db]"""
+import os
+import re
+import sqlite3
+import sys
+import zipfile
+import xml.etree.ElementTree as ET
+
+from scripts.build_brand_chain_table import norm_brand
+
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+CHAINS = {"Carrefour": "carrefour", "E.Leclerc": "leclerc", "Intermarché": "intermarche", "Auchan": "auchan", "Lidl": "lidl", "Monoprix": "monoprix", "Super U": "superu",
+          "Aldi": "aldi", "Franprix": "franprix", "Casino": "casino", "Picard": "picard", "Biocoop": "biocoop", "Naturalia": "naturalia", "La Vie Claire": "lavieclaire",
+          "Grand Frais": "grandfrais", "Cora": "cora", "Match": "match"}
+NS = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
+
+
+def read_sheet(path: str, sheet: str):
+    """Rows of one sheet as {column letter: text}; standard library only (an xlsx is a zip of XML)."""
+    z = zipfile.ZipFile(path)
+    strings = []
+    if "xl/sharedStrings.xml" in z.namelist():
+        strings = ["".join(t.text or "" for t in si.iter(NS + "t")) for si in ET.fromstring(z.read("xl/sharedStrings.xml")).findall(NS + "si")]
+    rels = {r.get("Id"): r.get("Target") for r in ET.fromstring(z.read("xl/_rels/workbook.xml.rels"))}
+    for sh in ET.fromstring(z.read("xl/workbook.xml")).find(NS + "sheets"):
+        if sh.get("name") != sheet:
+            continue
+        target = rels[sh.get("{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id")].lstrip("/")
+        for row in ET.fromstring(z.read(target if target.startswith("xl/") else "xl/" + target)).iter(NS + "row"):
+            d = {}
+            for c in row.findall(NS + "c"):
+                v = c.find(NS + "v")
+                if c.get("t") == "s" and v is not None:
+                    val = strings[int(v.text)]
+                elif c.get("t") == "inlineStr":
+                    val = "".join(x.text or "" for x in c.iter(NS + "t"))
+                else:
+                    val = v.text if v is not None else None
+                d[re.match(r"[A-Z]+", c.get("r")).group(0)] = val
+            yield d
+        return
+    raise SystemExit(f"no sheet named {sheet!r}")
+
+
+def main(argv) -> None:
+    dry = "--dry-run" in argv
+    db_path = argv[argv.index("--db") + 1] if "--db" in argv else os.path.join(HERE, "alt_index.db")
+    path = next(a for a in argv if a.endswith(".xlsx"))
+    rows = list(read_sheet(path, "Matrice"))
+    head = {col: name for col, name in rows[0].items()}
+    brand_col = next(c for c, n in head.items() if n == "Marque")
+    chain_cols = {c: CHAINS[n] for c, n in head.items() if n in CHAINS}
+    missing = set(CHAINS) - {head[c] for c in chain_cols}
+    if missing:
+        raise SystemExit(f"columns not found: {sorted(missing)}")
+    db = sqlite3.connect(db_path)
+    added = kept = 0
+    per = {}
+    for r in rows[1:]:
+        brand = norm_brand(r.get(brand_col) or "")
+        if not brand:
+            continue
+        for col, chain in chain_cols.items():
+            if (r.get(col) or "").strip().lower() != "yes":
+                continue
+            if db.execute("select 1 from brand_chain where brand=? and chain_id=?", (brand, chain)).fetchone():
+                kept += 1   # already known from a real sighting, a web check or the national spread: left as it is
+                continue
+            added += 1
+            per[chain] = per.get(chain, 0) + 1
+            if not dry:
+                db.execute("insert into brand_chain (brand, chain_id, products, shops, newest, source, url) values (?,?,0,0,'','matrix',null)", (brand, chain))
+    if not dry:
+        db.commit()
+    print(f"{'would add' if dry else 'added'} {added} rows, {kept} Yes cells already present; per chain: {dict(sorted(per.items()))}")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])
