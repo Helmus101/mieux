@@ -114,11 +114,13 @@ to its whole category: only declared close siblings (`app/data/sibling_types.txt
 
 ### Brand x chain sheet (2026-12-19)
 
-`backend/app/data/brand_matrix.xlsx` (1,007 grocery brands x 17 chains, Yes / No / Unknown) is loaded whole by `python -m scripts.merge_brand_matrix app/data/brand_matrix.xlsx`
-into `alt_index.db`: `brand_availability` (every cell), `brand_info` (category, owner, type, confidence), `chain_info` (chain profiles). Its Yes cells also fill `brand_chain`
-(source `matrix`), which is what the alternatives read; it never overwrites an Open Prices or web-checked row, and No / Unknown never remove a chain. Why separate: the sheet's
-own method note says it is inferred from each chain's assortment structure, not scraped from catalogues, so `matrix` is the weakest source. A new sheet replaces the three tables;
-rerun the script, then ship the tables as for `brand_chain` (backup `alt_index.db.prev-<date>`). Shipped 2026-12-19: 5,541 new `brand_chain` rows (backup `alt_index.db.prev-20261219`).
+`backend/app/data/brand_matrix.xlsx` (1,589 grocery brands x 17 chains; Yes / Promo / No / Unknown; plus the NielsenIQ 2025 top 50 sellers x chains) is loaded whole by
+`python -m scripts.merge_brand_matrix app/data/brand_matrix.xlsx` into `alt_index.db`: `brand_availability` (every cell), `brand_info` (category, owner, type, confidence),
+`chain_info` (chain profiles) and `top_sales`. Only its **Yes** cells also fill `brand_chain` (source `matrix`), which is what the alternatives read. **Promo** (not in the permanent
+range, only arrivals and weekly promotions: Lidl and Aldi for nearly every national brand) is kept as data but never counts as "sold there": a promotion is not a range. The script
+never overwrites an Open Prices or web-checked row, No / Unknown remove nothing, and each run rebuilds the `matrix` rows so a cell that changed leaves no old row. Why `matrix` is separate:
+the sheet's own method note says it is inferred from each chain's assortment structure, not scraped from catalogues, so it is the weakest source. A new sheet replaces the tables; rerun
+the script, then ship the tables as for `brand_chain` (backup `alt_index.db.prev-<date>`). Shipped 2026-12-19: 9,212 `matrix` rows (backups `alt_index.db.prev-20261219c` on the server).
 
 ## Receipts
 
