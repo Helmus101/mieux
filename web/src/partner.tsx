@@ -2,6 +2,7 @@ import { t } from '@shared/i18n';
 import { chainsFor, FR_CHAINS } from '@shared/chains';
 import { useProfile } from '@shared/stores';
 import { ChainLogo } from './ui';
+import { routes, useNav } from './nav';
 
 // A store (or anyone) can hand out a link that opens Mieux with that store already selected in "Mes supermarchés":
 //   mieuxmanger.vercel.app/intermarche   (a store's name as the path)   or   …/app?store=intermarche
@@ -62,11 +63,12 @@ export function applyPartnerLink(): void {
   } catch { /* never blocks the app */ }
 }
 
-/** Shown while the link's store is the only selected store: its logo and name, what that means, and one tap to see every store.
+/** Shown while the link's store is the only selected store: its logo and name, what that means, and one tap to the settings where the stores are chosen.
  *  Gone as soon as the person changes their stores (here or in Profil). */
 export function PartnerNote({ cam, compact }: { cam?: boolean; compact?: boolean }) {
   const chains = useProfile((s) => s.chains) ?? [];
-  const clear = useProfile((s) => s.clearChains);
+  const { go } = useNav();
+  const openSettings = () => go(routes.profile);   // the stores are chosen in Profil, under "Mes supermarchés"
   const id = get();
   const name = FR_CHAINS.find((c) => c.id === id)?.name;
   if (!id || !name || chains.length !== 1 || chains[0] !== id) return null;
@@ -74,14 +76,14 @@ export function PartnerNote({ cam, compact }: { cam?: boolean; compact?: boolean
     <div className="partner-cam" role="note">
       <ChainLogo id={id} name={name} size={28} />
       <span>{t('partner.cam', { name })}</span>
-      <button type="button" onClick={clear}>{t('partner.allShort')}</button>
+      <button type="button" onClick={openSettings}>{t('partner.allShort')}</button>
     </div>
   );
   if (compact) return (   // a single light row, for pages where the store is context, not the subject
     <div className="partner-note compact" role="note">
       <ChainLogo id={id} name={name} size={28} />
       <span>{t('partner.cam', { name })}</span>
-      <button type="button" onClick={clear}>{t('partner.allShort')}</button>
+      <button type="button" onClick={openSettings}>{t('partner.allShort')}</button>
     </div>
   );
   return (
@@ -89,7 +91,7 @@ export function PartnerNote({ cam, compact }: { cam?: boolean; compact?: boolean
       <ChainLogo id={id} name={name} size={40} />
       <b>{name}</b>
       <span>{t('partner.sub')}</span>
-      <button type="button" onClick={clear}>{t('partner.all')}</button>
+      <button type="button" onClick={openSettings}>{t('partner.all')}</button>
     </div>
   );
 }

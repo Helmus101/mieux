@@ -131,7 +131,7 @@ export const en = {
     retry: 'Retry',
   },
   avail: { observed: "Seen at {s} on {d}", chain: 'At {c}', listed: "Sold in France, shop not confirmed", unknown: 'Availability not verified' },
-  partner: { cam: '{name} only', sub: 'Only alternatives from this store are shown. Change it in Profile.', all: 'All stores', allShort: 'All' },
+  partner: { cam: '{name} only', sub: 'Only alternatives from this store are shown. Change it in Profile.', all: 'Change store', allShort: 'Change' },
   shops: { title: 'My supermarkets', more: '+ {n} more', none: "None picked: alternatives come from every chain.", some: 'Alternatives only come from your {n} chain(s).', clear: 'Clear all' },
   clarity: { title: 'Help us improve Mieux?', body: "With your permission, we record taps (Microsoft Clarity) to spot what's hard to use. Typing is hidden.", more: 'Learn more', yes: 'I agree', no: 'No thanks', on: 'Allow session recording (Clarity)', off: 'Stop session recording (Clarity)' },
   fb: { open: 'Send feedback', openSub: "An idea, a bug, a wrong price: we read every message", product: 'Wrong price or a problem with this product?', title: 'Your feedback', kinds: 'Topic', idea: 'Idea', bug: 'Bug', price: 'Wrong price', other: 'Other', label: 'Your message', ph: "Tell us what would help, what's broken, or the right price and the shop.", anon: "Anonymous: only your message is sent. For a reply: bonjourmieuxmanger@gmail.com.", send: 'Send', thanks: "Thanks! We got your message.", error: "Couldn't send it right now. Please try again.", close: 'Close' },
