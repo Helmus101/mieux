@@ -15,7 +15,7 @@ export default function List() {
     <Screen>
       <NavBar />
       <LargeTitle sub={saved.length ? t('list.count', { n: saved.length }) : undefined}>{t('tabs.list')}</LargeTitle>
-      <PartnerNote onChange={() => go(routes.profile)} />
+      <PartnerNote compact />
       {saved.length ? <>
         <Group>{saved.map((s) => (
           <Cell key={s.id} image={s.product.imageUrl || null} chevron onPress={() => go(routes.product(s.id))}>

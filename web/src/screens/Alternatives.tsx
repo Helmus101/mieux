@@ -173,7 +173,7 @@ export default function Alternatives() {
     <Screen>
       <NavBar onBack={back} />
       <h1 className="atitle">{t('alt.title')}</h1>
-      <PartnerNote onChange={() => go(routes.profile)} />
+      <PartnerNote />
       {r?.original && (() => {
         const o = r.original, oq = o.score?.total, ou = unitPrice(r.original_price?.per100_cents, r.original_size ? { ...r.original_size } : undefined, r.original_size?.unit === 'ml');
         const qc = oq == null ? 'var(--mut)' : o.score?.tone === 'b' ? 'var(--bad)' : o.score?.tone === 'w' ? 'var(--warn)' : 'var(--ok)';

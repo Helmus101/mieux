@@ -1,6 +1,7 @@
 import { t } from '@shared/i18n';
 import { chainsFor, FR_CHAINS } from '@shared/chains';
 import { useProfile } from '@shared/stores';
+import { ChainLogo } from './ui';
 
 // A store (or anyone) can hand out a link that opens Mieux with that store already selected in "Mes supermarchés":
 //   mieuxmanger.vercel.app/intermarche   (a store's name as the path)   or   …/app?store=intermarche
@@ -61,22 +62,34 @@ export function applyPartnerLink(): void {
   } catch { /* never blocks the app */ }
 }
 
-/** The plain statement shown while the link's store is the only selected store. Gone as soon as the person changes their stores. */
-export function PartnerNote({ onChange, cam }: { onChange?: () => void; cam?: boolean }) {
+/** Shown while the link's store is the only selected store: its logo and name, what that means, and one tap to see every store.
+ *  Gone as soon as the person changes their stores (here or in Profil). */
+export function PartnerNote({ cam, compact }: { cam?: boolean; compact?: boolean }) {
   const chains = useProfile((s) => s.chains) ?? [];
+  const clear = useProfile((s) => s.clearChains);
   const id = get();
   const name = FR_CHAINS.find((c) => c.id === id)?.name;
   if (!id || !name || chains.length !== 1 || chains[0] !== id) return null;
-  if (cam) return (   // over the camera: one short line in a dark pill, with the same one-tap change
+  if (cam) return (   // over the camera: a dark pill
     <div className="partner-cam" role="note">
+      <ChainLogo id={id} name={name} size={28} />
       <span>{t('partner.cam', { name })}</span>
-      {onChange && <button type="button" onClick={onChange}>{t('partner.change')}</button>}
+      <button type="button" onClick={clear}>{t('partner.allShort')}</button>
+    </div>
+  );
+  if (compact) return (   // a single light row, for pages where the store is context, not the subject
+    <div className="partner-note compact" role="note">
+      <ChainLogo id={id} name={name} size={28} />
+      <span>{t('partner.cam', { name })}</span>
+      <button type="button" onClick={clear}>{t('partner.allShort')}</button>
     </div>
   );
   return (
     <div className="partner-note" role="note">
-      <span>{t('partner.note', { name })}</span>
-      {onChange && <button type="button" onClick={onChange}>{t('partner.change')}</button>}
+      <ChainLogo id={id} name={name} size={40} />
+      <b>{name}</b>
+      <span>{t('partner.sub')}</span>
+      <button type="button" onClick={clear}>{t('partner.all')}</button>
     </div>
   );
 }
