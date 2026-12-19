@@ -17,7 +17,8 @@
       "destination": "/index.html"
     },
     {
-      "source": "/(carrefour|leclerc|intermarche|auchan|lidl|monoprix|superu|aldi|franprix|casino|picard|biocoop|naturalia|lavieclaire|grandfrais|cora|match)",
+      "_comment": "Any other single-segment path without a dot (a store link such as /intermarche or /Super-U) opens the app; it reads the path itself.",
+      "source": "/:store([^/.]+)",
       "destination": "/index.html"
     }
   ],

@@ -9,19 +9,47 @@ import { useProfile } from '@shared/stores';
 const KEY = 'mx_start_store';   // the store this person's link preselected (kept so the note can say so)
 const get = () => { try { return localStorage.getItem(KEY); } catch { return null; } };
 
-/** The store a link asks for, if it names a known chain: the first path segment (/intermarche) or ?store=. */
-function requested(): string | null {
-  const seg = location.pathname.replace(/^\/+|\/+$/g, '').toLowerCase();
-  const q = (new URLSearchParams(location.search).get('store') ?? '').toLowerCase();
-  const id = FR_CHAINS.some((c) => c.id === seg) ? seg : q;
-  return FR_CHAINS.some((c) => c.id === id) ? id : null;
+/** Spellings and formats people put in a link, by chain id. Every id and every name is accepted too (accents, dots and dashes ignored). */
+export const ALIASES: Record<string, string[]> = {
+  carrefour: ['carrefour-market', 'carrefour-city', 'carrefour-express', 'carrefour-contact', 'carrefour-bio'],
+  leclerc: ['e-leclerc', 'eleclerc', 'leclerc-drive', 'leclercdrive', 'e-leclerc-drive'],
+  intermarche: ['intermarche-super', 'intermarche-hyper', 'intermarche-express', 'intermarche-contact', 'netto', 'les-mousquetaires'],
+  auchan: ['auchan-supermarche', 'auchan-drive', 'my-auchan'],
+  lidl: [],
+  monoprix: ['monop', 'monoprix-bio', 'naturalia-monoprix'],
+  superu: ['super-u', 'systeme-u', 'hyper-u', 'u-express', 'marche-u', 'coursesu'],
+  aldi: ['aldi-france'],
+  franprix: ['franprix-city'],
+  casino: ['casino-supermarche', 'geant-casino', 'petit-casino', 'vival', 'spar', 'casino-shop'],
+  picard: ['picard-surgeles'],
+  biocoop: ['bio-coop'],
+  naturalia: [],
+  lavieclaire: ['la-vie-claire', 'vieclaire'],
+  grandfrais: ['grand-frais'],
+  cora: [],
+  match: ['supermarche-match'],
+};
+const slug = (x: string) => x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '');
+const LOOKUP = new Map<string, string>();
+for (const c of FR_CHAINS) for (const k of [c.id, c.name, ...(ALIASES[c.id] ?? [])]) LOOKUP.set(slug(k), c.id);
+/** The chain id a path segment or ?store= value stands for, or null. */
+export const chainOf = (x: string): string | null => { let v = x; try { v = decodeURIComponent(x); } catch { /* keep as is */ } return LOOKUP.get(slug(v)) ?? null; };
+
+/** The store a link asks for: the first path segment (/intermarche) or ?store=. */
+function requested(): { id: string; onPath: boolean } | null {
+  const seg = location.pathname.replace(/^\/+|\/+$/g, '');
+  if (seg && !seg.includes('/')) { const id = chainOf(seg); if (id) return { id, onPath: true }; }
+  const q = new URLSearchParams(location.search).get('store');
+  const id = q ? chainOf(q) : null;
+  return id ? { id, onPath: false } : null;
 }
 
 /** Runs once at startup, before the first render. A /<store> path is rewritten to /app so the app opens on it. */
 export function applyPartnerLink(): void {
   try {
-    const id = requested();
-    if (!id) return;
+    const req = requested();
+    if (!req) return;
+    const { id, onPath } = req;
     const prof = useProfile.getState();
     if (chainsFor(prof.country).some((c) => c.id === id) && !(prof.chains ?? []).length) {
       prof.setChains([id]);
@@ -29,8 +57,7 @@ export function applyPartnerLink(): void {
     }
     const q = new URLSearchParams(location.search); q.delete('store');
     const rest = q.toString();
-    const onChainPath = location.pathname.replace(/^\/+|\/+$/g, '').toLowerCase() === id;
-    history.replaceState(null, '', (onChainPath ? '/app' : location.pathname) + (rest ? '?' + rest : '') + location.hash);
+    history.replaceState(null, '', (onPath ? '/app' : location.pathname) + (rest ? '?' + rest : '') + location.hash);
   } catch { /* never blocks the app */ }
 }
 
