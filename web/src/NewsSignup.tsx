@@ -7,13 +7,13 @@ export const newsState = () => { try { return localStorage.getItem(KEY); } catch
 const setDone = () => { try { localStorage.setItem(KEY, 'done'); } catch { /* storage unavailable */ } };
 const LATER = 'mx_news_later';   // scan count at which the person last chose "Plus tard"
 const laterAt = () => { try { return Number(localStorage.getItem(LATER)) || 0; } catch { return 0; } };
-export const WALL_AT = 50, WALL_AGAIN = 25;
-/** Soft wall: first shown at 50 scans; after "Plus tard", again every 25 scans. Never blocks the app. */
+export const WALL_AT = 40, WALL_AGAIN = 25;
+/** Soft wall: first shown at 40 scans; after "Plus tard", again every 25 scans. Never blocks the app. */
 export const wallDue = (scans: number, later = laterAt()) => scans >= WALL_AT && (!later || scans >= later + WALL_AGAIN);
 
-/** The e-mail popup. `required`: the soft wall after 50 scans (title and "Plus tard" button; it can always be closed).
+/** The e-mail popup. `required`: the soft wall after 40 scans (title and "Plus tard" button; it can always be closed).
  *  Otherwise (opened from Profile) it can be closed with the × or by tapping outside. */
-export function NewsModal({ required, count = 50, onClose, onLater }: { required?: boolean; count?: number; onClose: () => void; onLater?: () => void }) {
+export function NewsModal({ required, count = 40, onClose, onLater }: { required?: boolean; count?: number; onClose: () => void; onLater?: () => void }) {
   const [email, setEmail] = useState(''), [busy, setBusy] = useState(false), [msg, setMsg] = useState<string | null>(null), [ok, setOk] = useState(false);
   const valid = /^[^@\s]+@[^@\s]+\.[^@\s.]{2,}$/.test(email.trim());
 
@@ -50,7 +50,7 @@ export function NewsModal({ required, count = 50, onClose, onLater }: { required
   );
 }
 
-/** Soft wall after 50 scanned products, until an address is saved; "Plus tard" postpones it by 25 scans. */
+/** Soft wall after 40 scanned products, until an address is saved; "Plus tard" postpones it by 25 scans. */
 export function NewsPrompt({ scans }: { scans: number }) {
   const [done, setDone2] = useState(false);
   if (done || newsState() || !wallDue(scans)) return null;
