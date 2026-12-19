@@ -46,9 +46,24 @@ function requested(): { id: string; onPath: boolean } | null {
   return id ? { id, onPath: false } : null;
 }
 
+/** The note belongs to the link, not to the selection: as soon as the person's stores are anything other than the link's store, the mark is
+ *  dropped for good, so choosing that one store again later by hand does not bring the note back. */
+let watching = false;
+function watchSelection(): void {
+  if (watching) return;
+  watching = true;
+  const check = (chains: string[] | undefined) => {
+    const id = get();
+    if (id && !((chains ?? []).length === 1 && (chains ?? [])[0] === id)) { try { localStorage.removeItem(KEY); } catch { /* storage unavailable */ } }
+  };
+  check(useProfile.getState().chains);
+  useProfile.subscribe((st) => check(st.chains));
+}
+
 /** Runs once at startup, before the first render. A /<store> path is rewritten to /app so the app opens on it. */
 export function applyPartnerLink(): void {
   try {
+    watchSelection();
     const req = requested();
     if (!req) return;
     const { id, onPath } = req;
