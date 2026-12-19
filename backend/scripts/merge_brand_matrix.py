@@ -1,9 +1,13 @@
-"""Merge a brand x chain availability sheet (xlsx, sheet "Matrice": one row per brand, one column per chain, Yes/No/Unknown) into
-alt_index.db (table brand_chain, source='matrix').
+"""Load a brand x chain availability sheet (xlsx; sheet "Matrice": one row per brand, one column per chain, Yes/No/Unknown) into alt_index.db.
 
-Only "Yes" cells are added; "No" and "Unknown" add nothing. The sheet is an inference from each chain's assortment structure,
-not a scrape of its catalogue, so these rows are kept apart (source='matrix', never overwriting an Open Prices or web-checked row).
-    python -m scripts.merge_brand_matrix ~/Downloads/Marques_epicerie_France_17_enseignes.xlsx [--dry-run] [--db alt_index.db]"""
+The whole sheet is kept as data, replaced on every run (source file: app/data/brand_matrix.xlsx):
+  brand_availability (brand, chain_id, status)   every cell, Yes / No / Unknown
+  brand_info (brand, name, category, brand_type, owner, yes_n, confidence, comment)
+  chain_info (chain_id, name, ...)               the "Enseignes" profiles
+and the Yes cells also go to brand_chain (source='matrix', never overwriting an Open Prices or web-checked row), which is what the alternatives read.
+"No" and "Unknown" never remove a chain that real evidence put in brand_chain. The sheet is an inference from each chain's assortment
+structure, not a scrape of its catalogue.
+    python -m scripts.merge_brand_matrix app/data/brand_matrix.xlsx [--dry-run] [--db alt_index.db]"""
 import os
 import re
 import sqlite3
@@ -59,14 +63,32 @@ def main(argv) -> None:
     if missing:
         raise SystemExit(f"columns not found: {sorted(missing)}")
     db = sqlite3.connect(db_path)
-    added = kept = 0
+    ncol = {n: c for c, n in head.items()}
+    if not dry:
+        db.execute("drop table if exists brand_availability")
+        db.execute("create table brand_availability (brand text not null, chain_id text not null, status text not null, primary key (brand, chain_id)) without rowid")
+        db.execute("drop table if exists brand_info")
+        db.execute("create table brand_info (brand text primary key, name text, category text, brand_type text, owner text, yes_n integer, confidence text, comment text) without rowid")
+        db.execute("drop table if exists chain_info")
+        db.execute("create table chain_info (chain_id text primary key, name text, grp text, format text, network text, positioning text, status text, segment text, yes_n integer, no_n integer, unknown_n integer) without rowid")
+    added = kept = cells = 0
     per = {}
     for r in rows[1:]:
         brand = norm_brand(r.get(brand_col) or "")
         if not brand:
             continue
+        if not dry:
+            g = lambda h: r.get(ncol[h])
+            db.execute("insert or replace into brand_info values (?,?,?,?,?,?,?,?)", (brand, r.get(brand_col), g("Catégorie"), g("Type de marque"), g("Groupe propriétaire"),
+                                                                                       int(g("Nb enseignes (Yes)") or 0), g("Confiance"), g("Commentaire")))
         for col, chain in chain_cols.items():
-            if (r.get(col) or "").strip().lower() != "yes":
+            status = (r.get(col) or "").strip().capitalize()
+            if status not in ("Yes", "No", "Unknown"):
+                continue
+            cells += 1
+            if not dry:
+                db.execute("insert or replace into brand_availability values (?,?,?)", (brand, chain, status))
+            if status != "Yes":
                 continue
             if db.execute("select 1 from brand_chain where brand=? and chain_id=?", (brand, chain)).fetchone():
                 kept += 1   # already known from a real sighting, a web check or the national spread: left as it is
@@ -75,10 +97,16 @@ def main(argv) -> None:
             per[chain] = per.get(chain, 0) + 1
             if not dry:
                 db.execute("insert into brand_chain (brand, chain_id, products, shops, newest, source, url) values (?,?,0,0,'','matrix',null)", (brand, chain))
+    # chain profiles
+    ens = list(read_sheet(path, "Enseignes"))
+    for r in ens[1:]:
+        name = r.get("A")
+        if name in CHAINS and not dry:
+            g = lambda c: r.get(c)
+            db.execute("insert or replace into chain_info values (?,?,?,?,?,?,?,?,?,?,?)", (CHAINS[name], name, g("B"), g("C"), g("D"), g("E"), g("F"), g("G"), int(g("H") or 0), int(g("I") or 0), int(g("J") or 0)))
     if not dry:
         db.commit()
-    print(f"{'would add' if dry else 'added'} {added} rows, {kept} Yes cells already present; per chain: {dict(sorted(per.items()))}")
-
+    print(f"{cells} cells; {'would add' if dry else 'added'} {added} brand_chain rows, {kept} Yes cells already present; per chain: {dict(sorted(per.items()))}")
 
 if __name__ == "__main__":
     main(sys.argv[1:])

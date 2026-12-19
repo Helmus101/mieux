@@ -112,6 +112,14 @@ Criteria C1–C6, decisions and audit numbers: [docs/ALTERNATIVES_PLAN.md](docs/
 product is gated on its stored placement (`off_taxo`), the same input as every candidate's. A thin type is never widened
 to its whole category: only declared close siblings (`app/data/sibling_types.txt`) fill in.
 
+### Brand x chain sheet (2026-12-19)
+
+`backend/app/data/brand_matrix.xlsx` (1,007 grocery brands x 17 chains, Yes / No / Unknown) is loaded whole by `python -m scripts.merge_brand_matrix app/data/brand_matrix.xlsx`
+into `alt_index.db`: `brand_availability` (every cell), `brand_info` (category, owner, type, confidence), `chain_info` (chain profiles). Its Yes cells also fill `brand_chain`
+(source `matrix`), which is what the alternatives read; it never overwrites an Open Prices or web-checked row, and No / Unknown never remove a chain. Why separate: the sheet's
+own method note says it is inferred from each chain's assortment structure, not scraped from catalogues, so `matrix` is the weakest source. A new sheet replaces the three tables;
+rerun the script, then ship the tables as for `brand_chain` (backup `alt_index.db.prev-<date>`). Shipped 2026-12-19: 5,541 new `brand_chain` rows (backup `alt_index.db.prev-20261219`).
+
 ## Receipts
 
 `backend/app/receipts.py` parses receipts deterministically (no LLM for arithmetic; the user confirms every product
