@@ -21,6 +21,10 @@
     {
       "source": "/:store([^/.]+)",
       "destination": "/index.html"
+    },
+    {
+      "source": "/:store([eE]\\.[lL][eE][cC][lL][eE][rR][cC])",
+      "destination": "/index.html"
     }
   ],
   "headers": [
