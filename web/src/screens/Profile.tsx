@@ -9,6 +9,7 @@ import { useProfile, useHistory } from '@shared/stores';
 import { useState } from 'react';
 import { Screen, NavBar, LargeTitle, Section, Chips, Chip, Group, Cell, Segmented, Confirm, ChainLogo } from '../ui';
 import { COUNTRIES, chainsFor, type Country } from '@shared/chains';
+import { PartnerNote } from '../partner';
 import { isInstalled, openInstall } from '../install';
 import { APP_VERSION } from '../report';
 
@@ -39,6 +40,7 @@ export default function Profile() {
         {p.country === 'US' && <p className="mut sm">{t('country.usNote')}</p>}
       </Section>}
       <Section title={t('shops.title')}>
+        <PartnerNote />
         <Chips>{shown.map((c) => <Chip key={c.id} on={mine.includes(c.id)} onPress={() => p.toggleChain(c.id)}><span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><ChainLogo id={c.id} name={c.name} size={20} />{c.name}</span></Chip>)}
           {shown.length < shops.length && <Chip onPress={() => setAllShops(true)}>{t('shops.more', { n: shops.length - shown.length })}</Chip>}</Chips>
         <p className="mut sm">{mine.length ? t('shops.some', { n: mine.length }) : t('shops.none')}{mine.length > 0 && <> · <a href="#" onClick={(e) => { e.preventDefault(); p.setChains([]); }}>{t('shops.clear')}</a></>}</p>

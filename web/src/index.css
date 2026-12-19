@@ -1269,3 +1269,6 @@ h2{margin:40px 0 12px}
 .ig-warn{margin-top:18px;padding:16px}
 .ig-warn p{font-size:15px}
 .ig-actions{position:sticky;bottom:0;padding:12px 0 calc(8px + env(safe-area-inset-bottom));background:linear-gradient(to top,var(--bg) 75%,transparent)}
+
+.partner-note{display:flex;align-items:center;gap:12px;margin:8px 0 14px;padding:10px 14px;border-radius:12px;background:var(--surface,#fff);box-shadow:0 0 0 1px var(--line,rgba(0,0,0,.12));font-size:14px;line-height:1.4;color:var(--mut)}
+.partner-note button{flex:none;min-height:44px;min-width:44px;padding:0 12px;border:0;background:none;color:var(--ink);font-weight:600;font-size:14px;text-decoration:underline}

@@ -2,6 +2,7 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { Analytics } from '@vercel/analytics/react';
 import Root from './Root';
+import { applyPartnerLink } from './partner';
 import { setApiBase, setStrict } from '@shared/config';
 import { useProfile } from '@shared/stores';
 import { installErrorReporting } from './report';
@@ -30,6 +31,7 @@ if (/iPhone|iPod|Android/i.test(navigator.userAgent) || window.location.pathname
   });
 }
 
+applyPartnerLink();   // /intermarche or ?store=intermarche preselects that store, before the first render
 watchCanonical();
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

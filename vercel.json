@@ -17,6 +17,10 @@
     {
       "source": "/(app|blog|stats|mentions-legales|confidentialite|methode|cgu)(/.*)?",
       "destination": "/index.html"
+    },
+    {
+      "source": "/(carrefour|leclerc|intermarche|auchan|lidl|monoprix|superu|aldi|franprix|casino|picard|biocoop|naturalia|lavieclaire|grandfrais|cora|match)",
+      "destination": "/index.html"
     }
   ],
   "headers": [

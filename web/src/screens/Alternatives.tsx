@@ -9,6 +9,7 @@ import { cachedAlternatives, fetchAlternatives, hasAlternatives, NEAR_KM } from 
 import { Button, Card, ChainLogo, EmptyState, Muted, NavBar, Screen, Segmented, Skeleton, Loader, Toast, haptic } from '../ui';
 import { formatCents, isLiquid, unitPrice } from '@shared/utils/format';
 import { routes, useNav } from '../nav';
+import { PartnerNote } from '../partner';
 import { friendlyError } from '../errors';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -172,6 +173,7 @@ export default function Alternatives() {
     <Screen>
       <NavBar onBack={back} />
       <h1 className="atitle">{t('alt.title')}</h1>
+      <PartnerNote onChange={() => go(routes.profile)} />
       {r?.original && (() => {
         const o = r.original, oq = o.score?.total, ou = unitPrice(r.original_price?.per100_cents, r.original_size ? { ...r.original_size } : undefined, r.original_size?.unit === 'ml');
         const qc = oq == null ? 'var(--mut)' : o.score?.tone === 'b' ? 'var(--bad)' : o.score?.tone === 'w' ? 'var(--warn)' : 'var(--ok)';
