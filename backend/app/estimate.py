@@ -5,7 +5,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 # Paris supermarkets and a rough price level relative to a national supermarket average (1.00). Assumption, not a measurement.
 PARIS_CHAINS: List[Tuple[str, float]] = [
-    ("Lidl", 0.86), ("Aldi", 0.86), ("Leclerc", 0.90), ("Auchan", 0.97), ("Carrefour", 1.00), ("Intermarché", 1.00), ("Grand Frais", 1.00),
+    ("Lidl", 0.86), ("Aldi", 0.86), ("Leclerc", 0.90), ("Auchan", 0.97), ("Carrefour", 1.00), ("Intermarché", 1.00),
     ("Carrefour City", 1.08), ("Marché U / U Express", 1.08), ("Franprix", 1.10), ("Casino / Petit Casino", 1.10), ("Monoprix", 1.15), ("Naturalia / Biocoop", 1.25),
 ]
 

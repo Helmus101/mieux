@@ -66,6 +66,7 @@ const persist = (s: Profile) => {
 
 export const useProfile = create<State>((set, get) => {
   const loaded = load<Profile>('fiq_profile', init); if (loaded.country && !COUNTRIES.includes(loaded.country)) loaded.country = 'FR';
+  if (loaded.chains) { const known = new Set(chainsFor(loaded.country ?? 'FR').map((x) => x.id)); loaded.chains = loaded.chains.filter((id) => known.has(id)); }   // a chain the app no longer has (Cora, Match, Grand Frais) drops out of a saved selection
   api.setCountry(loaded.country ?? 'FR'); setMoneyCountry(loaded.country);
   setLocale(loaded.language ?? 'fr');   // before the first render: every string of the first screen is drawn in the saved language
   return {

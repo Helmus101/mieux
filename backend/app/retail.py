@@ -25,7 +25,7 @@ SEED = [  # id, name, website, has_catalogue, catalogue_access
     ("auchan", "Auchan", "https://www.auchan.fr", True, "blocked"), ("lidl", "Lidl", "https://www.lidl.fr", True, "none"), ("aldi", "Aldi", "https://www.aldi.fr", False, "none"),
     ("franprix", "Franprix", "https://www.franprix.fr", True, "none"), ("casino", "Casino", "https://www.casino.fr", True, "none"), ("superu", "Super U", "https://www.coursesu.com", True, "blocked"),
     ("picard", "Picard", "https://www.picard.fr", True, "none"), ("biocoop", "Biocoop", "https://www.biocoop.fr", False, "none"),
-    ("naturalia", "Naturalia", "https://www.naturalia.fr", True, "none"), ("lavieclaire", "La Vie Claire", "https://www.lavieclaire.com", True, "none"), ("grandfrais", "Grand Frais", "https://www.grandfrais.com", False, "none"), ("cora", "Cora", "https://www.cora.fr", True, "none"), ("match", "Match", "https://www.supermarchesmatch.fr", False, "none"),
+    ("naturalia", "Naturalia", "https://www.naturalia.fr", True, "none"), ("lavieclaire", "La Vie Claire", "https://www.lavieclaire.com", True, "none"),
     ("greenweez", "Greenweez", "https://www.greenweez.com", True, "none"), ("lafourche", "La Fourche", "https://www.lafourche.fr", True, "none"), ("onatera", "Onatera", "https://www.onatera.com", True, "none"), ("kazidomi", "Kazidomi", "https://www.kazidomi.com", True, "none"),
     ("walmart", "Walmart", "https://www.walmart.com", False, "none"), ("kroger", "Kroger", "https://www.kroger.com", False, "none"), ("costco", "Costco", "https://www.costco.com", False, "none"),
     ("target", "Target", "https://www.target.com", False, "none"), ("albertsons", "Albertsons", "https://www.albertsons.com", False, "none"), ("safeway", "Safeway", "https://www.safeway.com", False, "none"),
@@ -37,7 +37,7 @@ SEED = [  # id, name, website, has_catalogue, catalogue_access
     ("winndixie", "Winn-Dixie", "https://www.winndixie.com", False, "none"),
 ]
 ID_OF = {"Carrefour": "carrefour", "Monoprix": "monoprix", "Intermarché": "intermarche", "E.Leclerc": "leclerc", "Auchan": "auchan", "Lidl": "lidl", "Aldi": "aldi", "Franprix": "franprix",
-         "Casino": "casino", "Super U": "superu", "Picard": "picard", "Biocoop": "biocoop", "Naturalia": "naturalia", "La Vie Claire": "lavieclaire", "Grand Frais": "grandfrais", "Cora": "cora", "Match": "match",
+         "Casino": "casino", "Super U": "superu", "Picard": "picard", "Biocoop": "biocoop", "Naturalia": "naturalia", "La Vie Claire": "lavieclaire",
          "Greenweez": "greenweez", "La Fourche": "lafourche", "Onatera": "onatera", "Kazidomi": "kazidomi",
          "Walmart": "walmart", "Kroger": "kroger", "Costco": "costco", "Target": "target", "Albertsons": "albertsons", "Safeway": "safeway", "Publix": "publix", "Whole Foods": "wholefoods",
          "Trader Joe's": "traderjoes", "H-E-B": "heb", "Wegmans": "wegmans", "Sprouts": "sprouts", "Food Lion": "foodlion", "Stop & Shop": "stopshop", "Meijer": "meijer", "Sam's Club": "sams",
@@ -45,12 +45,14 @@ ID_OF = {"Carrefour": "carrefour", "Monoprix": "monoprix", "Intermarché": "inte
 NAME_OF = {v: k for k, v in ID_OF.items()}
 US_IDS = {"walmart", "kroger", "costco", "target", "albertsons", "safeway", "publix", "wholefoods", "traderjoes", "heb", "wegmans", "sprouts", "foodlion", "stopshop", "meijer", "sams", "bjs",
           "hyvee", "shoprite", "harristeeter", "winndixie", "aldi", "lidl"}  # Aldi and Lidl trade in both countries
-FR_ONLY = {"carrefour", "monoprix", "intermarche", "leclerc", "auchan", "franprix", "casino", "superu", "picard", "biocoop", "naturalia", "lavieclaire", "grandfrais", "cora", "match",
+FR_ONLY = {"carrefour", "monoprix", "intermarche", "leclerc", "auchan", "franprix", "casino", "superu", "picard", "biocoop", "naturalia", "lavieclaire",
            "greenweez", "lafourche", "onatera", "kazidomi"}
 
 
 def in_market(chain_id: str, code: str = "FR") -> bool:
     """Is this chain one the shoppers of this market know? French shoppers never see US chains, and the other way round."""
+    if chain_id not in NAME_OF:          # a chain the app no longer knows (Cora, Match and Grand Frais were removed 2026-12-21)
+        return False
     return chain_id in US_IDS if code == "US" else chain_id not in (US_IDS - {"aldi", "lidl"})
 _EMPTY: Dict[Any, float] = {}
 CATALOGUES: Dict[str, Any] = {}  # chain id -> adapter(product) -> {"retailer_product_id", "url", "price_per100_cents"} | None. Empty: no chain currently allows automated access.

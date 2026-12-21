@@ -39,6 +39,8 @@ No logins. The web app generates a session id and sends it as `X-Session-Id`; th
 product means "sold in the request's market" (name kept for cached rows). UI language: `LANGS` in `shared/i18n/index.ts` is the one list; a first visit follows the browser's language, and the landing and Profile switches are built from it. To add a language, copy `en.ts`, translate it, register it there; `i18n-parity.test.ts` fails on any untranslated phrase. Code that fans out to a `ThreadPoolExecutor`
 must use `_ctx_map` so worker threads keep the request's market. Category price estimates exist for France only.
 
+Cora, Match and Grand Frais were removed from the app on 2026-12-21 (chain lists, receipt parser, price estimates, store links). Why: Cora and Match are being converted to Carrefour, and Grand Frais sells mostly unbranded fresh produce, so a scanned product rarely has an alternative there. A chain id the app no longer knows is ignored everywhere (`retail.in_market()` is false for it, saved selections drop it on load, stored listings skip it); the rows already in `brand_chain` / `retail_listings` were left in place, so bringing a chain back is a code change only.
+
 The US is out of scope for now: its Open Food Facts copy is not on the server (US requests use the live OFF API). To
 relaunch it, build `off_local_us.db` / `off_quick_us.db` / `op_local_us.db` with the commands below plus
 `OFF_COUNTRY=united-states` / `OP_COUNTRY=US` and the matching `OFF_LOCAL`, `OFF_QUICK`, `OP_LOCAL` paths.

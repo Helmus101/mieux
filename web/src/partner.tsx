@@ -27,9 +27,6 @@ export const ALIASES: Record<string, string[]> = {
   biocoop: ['bio-coop'],
   naturalia: [],
   lavieclaire: ['la-vie-claire', 'vieclaire'],
-  grandfrais: ['grand-frais'],
-  cora: [],
-  match: ['supermarche-match'],
 };
 const slug = (x: string) => x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '');
 const LOOKUP = new Map<string, string>();

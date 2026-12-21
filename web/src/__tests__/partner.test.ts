@@ -12,7 +12,7 @@ describe('store links', () => {
   it('ignores case, accents, dots, dashes and underscores', () => {
     expect(chainOf('Intermarché')).toBe('intermarche'); expect(chainOf('intermarch%C3%A9')).toBe('intermarche');
     expect(chainOf('E.Leclerc')).toBe('leclerc'); expect(chainOf('Super_U')).toBe('superu'); expect(chainOf('SYSTEME-U')).toBe('superu');
-    expect(chainOf('La-Vie-Claire')).toBe('lavieclaire'); expect(chainOf('grand_frais')).toBe('grandfrais'); expect(chainOf('Carrefour-Market')).toBe('carrefour');
+    expect(chainOf('La-Vie-Claire')).toBe('lavieclaire'); expect(chainOf('grand_frais')).toBeNull(); expect(chainOf('cora')).toBeNull(); expect(chainOf('match')).toBeNull();   // removed chains: their links preselect nothing expect(chainOf('Carrefour-Market')).toBe('carrefour');
   });
   it('does not match words that are not a store', () => {
     for (const x of ['', 'app', 'stats', 'blog', 'methode', 'nonsense', 'u', 'market']) expect(chainOf(x), x).toBeNull();

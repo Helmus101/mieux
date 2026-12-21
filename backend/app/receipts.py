@@ -4,7 +4,7 @@ import unicodedata
 from typing import Any, Dict, List, Optional
 
 STORES = ["carrefour", "monoprix", "leclerc", "auchan", "lidl", "aldi", "intermarch", "franprix", "casino", "picard", "super u",
-          "u express", "hyper u", "biocoop", "naturalia", "grand frais", "cora", "match"]
+          "u express", "hyper u", "biocoop", "naturalia"]
 SKIP = re.compile(r"\b(cb|carte|esp[eè]ces?|rendu|visa|mastercard|tva|monnaie|bancaire|ticket|sans contact|merci|caisse|siret|tel|fid[eé]lit[eé]|cumul|articles?|nb|net a payer|paiement|pourcentage|%)\b", re.I)
 PRICE_END = re.compile(r"(-?\d{1,4}[.,]\d{2})\s*(?:€|eur|[A-Z]{1,2})?\s*$", re.I)
 QTY = re.compile(r"(\d+)\s*[xX]\s*(\d+[.,]\d{2})\s*$")
