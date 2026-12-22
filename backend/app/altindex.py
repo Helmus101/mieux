@@ -84,11 +84,17 @@ class AltIndex:
         if getattr(self, "_bc_sig", None) != sig:
             try:
                 with self._lock:
-                    rows = c.execute("select brand, chain_id from brand_chain order by products desc").fetchall()
+                    rows = c.execute("select brand, chain_id, products, source from brand_chain order by products desc").fetchall()
             except sqlite3.Error:
                 rows = []
+            top: Dict[str, int] = {}
+            for b, cid, n, src in rows:
+                top[b] = max(top.get(b, 0), n or 0)
             m: Dict[str, List[str]] = {}
-            for b, cid in rows:
+            for b, cid, n, src in rows:
+                # Open Prices sightings count when the chain has at least 2 of the brand's products and 15 % of the best chain's count (the same rule as brand_chains.json): one stray sighting adds nothing
+                if src == "open_prices" and (n or 0) < max(2, 0.15 * top[b]):
+                    continue
                 m.setdefault(b, []).append(cid)
             self._bc, self._bc_sig = m, sig
         return self._bc
@@ -119,9 +125,15 @@ class AltIndex:
                 return []
         bc = self._brand_chains(c)
         out = []
+        from . import chains as _ch, retail as _retail
         for code, brand, name, per100, pack, amount, unit, date, stale, chains, scans in rows:
             confirmed = json.loads(chains or "[]")
-            out.append({"chains_likely": [x for x in bc.get(norm_brand(brand), []) if x not in confirmed], "code": code, "brand": brand, "name": name, "per100_cents": per100, "pack_cents": pack,
+            likely = [x for x in bc.get(norm_brand(brand), []) if x not in confirmed]
+            own = _ch.own_brand_chain(brand)
+            if own and own in _retail.ID_OF:      # a store brand is sold only by its own chain (Super U's "U" is never at Carrefour, whatever a stray price sighting says)
+                confirmed, likely = [_retail.ID_OF[own]], []
+                chains = json.dumps(confirmed)
+            out.append({"chains_likely": likely, "code": code, "brand": brand, "name": name, "per100_cents": per100, "pack_cents": pack,
                         "quantity": {"amount": amount, "unit": unit}, "price_date": date, "price_stale": bool(stale),
                         "chains": json.loads(chains or "[]"), "scans": scans or 0})
         return out

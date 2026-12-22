@@ -16,7 +16,7 @@ from . import market
 CHAINS: Dict[str, str] = {
     "Carrefour": r"carrefour", "Auchan": r"auchan", "E.Leclerc": r"leclerc", "Intermarché": r"intermarch", "Lidl": r"\blidl\b", "Aldi": r"\baldi\b",
     "Monoprix": r"monoprix|monop['’]", "Franprix": r"franprix", "Casino": r"casino|petit casino|spar\b", "Super U": r"super u|coursesu|hyper u|u express|syst[eè]me u|\bu\b",
-    "Picard": r"picard", "Biocoop": r"biocoop", "Naturalia": r"naturalia", "La Vie Claire": r"vie claire",
+    "G20": r"\bg ?20\b", "Picard": r"picard", "Biocoop": r"biocoop", "Naturalia": r"naturalia", "La Vie Claire": r"vie claire",
     "Greenweez": r"greenweez", "La Fourche": r"lafourche|la fourche", "Onatera": r"onatera", "Kazidomi": r"kazidomi",
     # United States (Aldi and Lidl above also trade there)
     "Walmart": r"wal-?mart", "Kroger": r"\bkroger\b", "Costco": r"costco", "Target": r"\btarget\b", "Albertsons": r"albertsons", "Safeway": r"safeway", "Publix": r"publix",
@@ -26,7 +26,7 @@ CHAINS: Dict[str, str] = {
 }
 # plain words for the Overpass brand filter
 TOKENS: Dict[str, str] = {"Carrefour": "Carrefour", "Auchan": "Auchan", "E.Leclerc": "Leclerc", "Intermarché": "Intermarch", "Lidl": "Lidl", "Aldi": "Aldi", "Monoprix": "Monoprix",
-                          "Franprix": "Franprix", "Casino": "Casino", "Super U": "Super U|Hyper U|U Express|Marché U", "Picard": "Picard", "Biocoop": "Biocoop", "Naturalia": "Naturalia", "La Vie Claire": "La Vie Claire",
+                          "Franprix": "Franprix", "G20": "G20", "Casino": "Casino", "Super U": "Super U|Hyper U|U Express|Marché U", "Picard": "Picard", "Biocoop": "Biocoop", "Naturalia": "Naturalia", "La Vie Claire": "La Vie Claire",
                           "Walmart": "Walmart", "Kroger": "Kroger", "Costco": "Costco", "Target": "Target", "Albertsons": "Albertsons", "Safeway": "Safeway", "Publix": "Publix", "Whole Foods": "Whole Foods",
                           "Trader Joe's": "Trader Joe", "H-E-B": "H-E-B", "Wegmans": "Wegmans", "Sprouts": "Sprouts", "Food Lion": "Food Lion", "Stop & Shop": "Stop & Shop", "Meijer": "Meijer",
                           "Sam's Club": "Sam's Club", "BJ's": "BJ's", "Hy-Vee": "Hy-Vee", "ShopRite": "ShopRite", "Harris Teeter": "Harris Teeter", "Winn-Dixie": "Winn-Dixie"}
@@ -73,8 +73,14 @@ def canon_match(text: Optional[str]) -> Optional[str]:
     return None
 
 
+OWN_BRANDS_EXACT: Dict[str, str] = {"u": "Super U", "super u": "Super U", "système u": "Super U", "systeme u": "Super U", "u express": "Super U"}   # the whole brand, not a fragment
+
+
 def own_brand_chain(brand: Optional[str]) -> Optional[str]:
     b = (brand or "").lower()
+    for part in b.split(","):
+        if part.strip() in OWN_BRANDS_EXACT:
+            return OWN_BRANDS_EXACT[part.strip()]
     for frag, chain in OWN_BRANDS.items():
         if frag in b:
             return chain

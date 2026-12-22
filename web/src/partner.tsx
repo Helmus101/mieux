@@ -22,6 +22,7 @@ export const ALIASES: Record<string, string[]> = {
   superu: ['super-u', 'systeme-u', 'hyper-u', 'u-express', 'marche-u', 'coursesu'],
   aldi: ['aldi-france'],
   franprix: ['franprix-city'],
+  g20: ['g-20'],
   casino: ['casino-supermarche', 'geant-casino', 'petit-casino', 'vival', 'spar', 'casino-shop'],
   picard: ['picard-surgeles'],
   biocoop: ['bio-coop'],

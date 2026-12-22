@@ -132,3 +132,18 @@ def test_online_only_chains_are_known_but_never_a_place_to_find_a_product_nearby
     assert retail.ONLINE_ONLY == {"greenweez", "lafourche", "onatera", "kazidomi"}
     assert retail.ONLINE_ONLY <= set(retail.NAME_OF)
     assert not (retail.ONLINE_ONLY & {"carrefour", "leclerc", "biocoop", "naturalia", "picard"})
+
+
+def test_g20_is_a_known_french_chain_and_online_only_chains_are_not_in_any_market():
+    from app import chains
+    assert retail.ID_OF["G20"] == "g20" and retail.in_market("g20", "FR") and not retail.in_market("g20", "US")
+    assert chains.canon("G20 Saint-Dominique") == "G20" and chains.canon("G 20 Belleville") == "G20"   # a shop name from Open Prices or OpenStreetMap
+    assert chains.canon("Bag20 shop") != "G20"
+    for cid in retail.ONLINE_ONLY:
+        assert not retail.in_market(cid, "FR") and not retail.in_market(cid, "US")
+
+
+def test_super_us_own_brand_is_exact_and_never_matches_a_longer_word():
+    from app import chains
+    assert chains.own_brand_chain("U") == "Super U" and chains.own_brand_chain("Super U") == "Super U" and chains.own_brand_chain("Bonne Maman, U") == "Super U"
+    assert chains.own_brand_chain("Umbrella Foods") is None and chains.own_brand_chain("Danone") is None

@@ -218,7 +218,6 @@ export default function Alternatives() {
         const u = unitPrice(e.price100, e.product?.quantity, isLiquid(e.product));
         const d = diffOf(e);
         const cs = (e.product.chains ?? []).filter((id: string) => chainsFor(country).some((c) => c.id === id) && (!myChains.length || myChains.includes(id)));
-        const at = cs.length ? `${t('alt.seenAt')} ${cs.slice(0, 2).map(chainName).join(' · ')}${cs.length > 2 ? ` +${cs.length - 2}` : ''}` : t('alt.chainUnknown');
         const open = () => { haptic('tap'); go(routes.product(e.product.id)); };
         return (
           <article key={e.product.id} className="acard" onClick={open}>
@@ -231,7 +230,7 @@ export default function Alternatives() {
               <div className="atop">
                 <a className="aname" href={routes.product(e.product.id)} style={{ color: 'inherit' }} onClick={(ev) => { ev.preventDefault(); ev.stopPropagation(); open(); }}>{e.product.name}</a>
               </div>
-              <div className="abrand" title={cs.map(chainName).join(', ')}>{[e.q != null ? `${t('alt.quality')} ${Math.max(0, Math.min(100, Math.round(e.q)))}` : '', e.product.brand && !cs.some((id: string) => chainName(id).toLowerCase() === String(e.product.brand).toLowerCase()) ? e.product.brand : '', at].filter(Boolean).join(' · ')}</div>
+              <div className="abrand" title={cs.map(chainName).join(', ')}>{[e.q != null ? `${t('alt.quality')} ${Math.max(0, Math.min(100, Math.round(e.q)))}` : '', e.product.brand && !cs.some((id: string) => chainName(id).toLowerCase() === String(e.product.brand).toLowerCase()) ? e.product.brand : ''].filter(Boolean).join(' · ')}</div>
               <div className="aprice">
                 {u ? <b>{e.ps_web ? '~ ' : ''}{formatCents(u.perUnitCents)}<small> /{u.unit}</small></b>
                   : e.pack != null ? <b>{e.ps_web ? '~ ' : ''}{formatCents(e.pack)}</b> : <span className="mut sm">{t('alt.noPrice')}</span>}

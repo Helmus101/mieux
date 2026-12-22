@@ -227,7 +227,7 @@ export function AmountScale({ scale }: { scale: { value: number; max: number; zo
 
 const CHAIN_LOOK: Record<string, [string, string, string]> = {
   carrefour: ['#004E9F', '#fff', 'C'], leclerc: ['#0072BC', '#F58220', 'E.L'], intermarche: ['#E2001A', '#fff', 'I'], auchan: ['#E4002B', '#fff', 'A'], lidl: ['#FFD500', '#0050AA', 'Lidl'],
-  aldi: ['#00549F', '#fff', 'A'], monoprix: ['#111', '#fff', 'M'], franprix: ['#E2001A', '#fff', 'F'], casino: ['#00A651', '#fff', 'C'], superu: ['#E30613', '#fff', 'U'], picard: ['#0057A8', '#fff', 'P'],
+  aldi: ['#00549F', '#fff', 'A'], monoprix: ['#111', '#fff', 'M'], franprix: ['#E2001A', '#fff', 'F'], g20: ['#111', '#fff', 'G20'], casino: ['#00A651', '#fff', 'C'], superu: ['#E30613', '#fff', 'U'], picard: ['#0057A8', '#fff', 'P'],
   biocoop: ['#7AB51D', '#fff', 'B'], naturalia: ['#00954F', '#fff', 'N'], lavieclaire: ['#009A44', '#fff', 'VC'], grandfrais: ['#E30613', '#fff', 'GF'], cora: ['#E30613', '#fff', 'C'], match: ['#E30613', '#fff', 'M'],
   // United States (badges only appear when the chain's icon file is missing: Costco, Meijer and Hy-Vee have no usable icon)
   walmart: ['#0071CE', '#fff', 'W'], kroger: ['#134A9E', '#fff', 'K'], costco: ['#E31837', '#fff', 'C'], target: ['#CC0000', '#fff', 'T'], albertsons: ['#0066B2', '#fff', 'A'], safeway: ['#E31837', '#fff', 'S'],
@@ -238,7 +238,7 @@ const CHAIN_LOOK: Record<string, [string, string, string]> = {
 /** Chain mark: an logo image if web/public/logos/<id>.png exists (the chain's own site icon), otherwise a coloured badge in the chain's colours (not the registered logo). */
 export function ChainLogo({ id, name, size = 34 }: { id: string; name?: string; size?: number }) {
   const [broken, setBroken] = useState(false);
-  const [bg, fg, tx] = CHAIN_LOOK[id] ?? ['#888', '#fff', (name ?? '?').slice(0, 1)];
+  const [bg, fg, tx] = CHAIN_LOOK[id] ?? ['#5A6660', '#fff', (name ?? id ?? '?').slice(0, 1).toUpperCase()];
   if (!broken) return <img src={`/logos/${id}.png`} alt="" width={size} height={size} style={{ borderRadius: 8, objectFit: 'contain', background: '#fff' }} onError={() => setBroken(true)} />;
   return <span className="chainmark" style={{ width: size, height: size, background: bg, color: fg, fontSize: tx.length > 2 ? size * 0.3 : tx.length > 1 ? size * 0.36 : size * 0.5 }} aria-hidden>{tx}</span>;
 }
