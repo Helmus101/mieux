@@ -1283,3 +1283,27 @@ h2{margin:40px 0 12px}
 .partner-note.compact{display:flex;align-items:center;gap:10px;margin:6px 0 10px;padding:4px 4px 4px 12px;border-radius:999px}
 .partner-note.compact span{flex:1;min-width:0;grid-column:auto;font-size:14px;line-height:1.2;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .partner-note.compact button{flex:none;grid-column:auto;margin:0;padding:0 16px;border-radius:999px;font-size:14px}
+
+/* Détail de la note (product page): a score header, the four parts as a grid, then one tidy row per measure */
+.sd-head{display:flex; flex-direction:column; gap:12px; padding:2px 0 10px}
+.sd-total{display:flex; align-items:baseline; gap:3px; color:var(--accent)}
+.sd-total.w{color:var(--warn)}.sd-total.b{color:var(--bad)}
+.sd-total b{font-size:44px; line-height:1; font-weight:700; letter-spacing:-.035em}
+.sd-total small{font-size:14px; color:var(--mut); font-weight:500}
+.sd-total span{margin-left:10px; font-size:16px; font-weight:600}
+.sd-chips{display:flex; flex-wrap:wrap; gap:6px}
+.sd-parts{display:flex; flex-direction:column; gap:18px; margin-top:8px}
+.sd-part{display:grid; grid-template-columns:1fr auto; align-items:baseline; gap:8px 12px}
+.sd-pl{font-size:15px; font-weight:500; color:var(--ink)}
+.sd-pv{font-size:13px; color:var(--mut); text-align:right}
+.sd-pv b{font-size:15px; color:var(--ink); font-weight:700}
+.sd-part .cbar{grid-column:1/-1; margin-top:0}
+.sd-h{margin:30px 0 4px; padding-top:20px; border-top:1px solid var(--line); font-size:12px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--mut)}
+.sd-row{margin:22px 0}
+.sd-row>.row,.sd-row>div:first-child{font-size:15px}
+.sd-row .zlist{font-size:12.5px; margin-top:6px}
+.sd-note{margin-top:18px}
+.sd-chips .pill{margin:0}
+.sd-total span{color:var(--ink)}
+.sd-row .ztxt{color:color-mix(in srgb, var(--zc) 62%, #000)}   /* the rating colours are for bars; as text on white they need to be darker (4.5:1) */
+.sd-meta{margin:0}

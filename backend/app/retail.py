@@ -43,6 +43,7 @@ ID_OF = {"Carrefour": "carrefour", "Monoprix": "monoprix", "Intermarché": "inte
          "Trader Joe's": "traderjoes", "H-E-B": "heb", "Wegmans": "wegmans", "Sprouts": "sprouts", "Food Lion": "foodlion", "Stop & Shop": "stopshop", "Meijer": "meijer", "Sam's Club": "sams",
          "BJ's": "bjs", "Hy-Vee": "hyvee", "ShopRite": "shoprite", "Harris Teeter": "harristeeter", "Winn-Dixie": "winndixie"}
 NAME_OF = {v: k for k, v in ID_OF.items()}
+ONLINE_ONLY = {"greenweez", "lafourche", "onatera", "kazidomi"}   # no shops: never listed where a product can be found nearby (Où le trouver)
 US_IDS = {"walmart", "kroger", "costco", "target", "albertsons", "safeway", "publix", "wholefoods", "traderjoes", "heb", "wegmans", "sprouts", "foodlion", "stopshop", "meijer", "sams", "bjs",
           "hyvee", "shoprite", "harristeeter", "winndixie", "aldi", "lidl"}  # Aldi and Lidl trade in both countries
 FR_ONLY = {"carrefour", "monoprix", "intermarche", "leclerc", "auchan", "franprix", "casino", "superu", "picard", "biocoop", "naturalia", "lavieclaire",

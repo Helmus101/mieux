@@ -125,3 +125,10 @@ def test_distance_to_nearest_branch_widens_beyond_the_radius_without_network():
     wide = retail.nearest(s, "lidl", lat, lon, 5.0, k=3, refresh=False, widen=True)
     assert [x["name"] for x in wide][:1] == ["Lidl Moulins"] and 8000 < wide[0]["distance_m"] < 16000   # still gives the real distance
     assert retail.nearest(s, "aldi", lat, lon, 5.0, k=3, refresh=False, widen=True) == []          # a chain with no branch known stays empty
+
+
+def test_online_only_chains_are_known_but_never_a_place_to_find_a_product_nearby():
+    """La Fourche, Greenweez, Onatera and Kazidomi have no shops: they stay known chains (prices, brands) but "Où le trouver" lists only chains with branches."""
+    assert retail.ONLINE_ONLY == {"greenweez", "lafourche", "onatera", "kazidomi"}
+    assert retail.ONLINE_ONLY <= set(retail.NAME_OF)
+    assert not (retail.ONLINE_ONLY & {"carrefour", "leclerc", "biocoop", "naturalia", "picard"})

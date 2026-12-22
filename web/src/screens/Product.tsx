@@ -179,20 +179,19 @@ export default function Product({ barcode: barcodeProp, onBack }: { barcode?: st
         const s = p.score, dims = ((s.dimensions ?? []) as any[]).filter((d) => d.relevant !== false && d.key !== 'micro' && !d.missing && d.score != null);
         const num = (v: number) => String(Math.round(v * 10) / 10).replace('.', ',');
         return <Collapsible open={false} title={`${t('sdim.title')} · ${s.total}${t('score.outOf')}`}>
-          <p className="mut sm" style={{ margin: '0 0 10px' }}>{t('sdim.profile', { x: t('prof.' + s.profile) })}{s.confidence ? ' · ' + t('sdim.confidence', { x: t('sdim.conf_' + s.confidence.level), p: s.confidence.pct }) : ''}{s.incomplete ? ' · ' + t('sdim.incomplete') : ''}</p>
-          {((s.parts ?? []) as any[]).map((x) => <div key={x.key} style={{ margin: '10px 0' }}><Row spread><b>{t('score.part_' + x.key)}</b><Muted>{num(x.got)} / {x.of} {t('score.pts')}</Muted></Row><div className={'cbar ' + zc(x.of && x.got / x.of >= 0.8 ? 'g' : x.of && x.got / x.of >= 0.6 ? 'g2' : x.of && x.got / x.of >= 0.4 ? 'y' : x.of && x.got / x.of >= 0.2 ? 'w' : 'b')}><i style={{ width: Math.max(2, x.of ? 100 * x.got / x.of : 0) + '%' }} /></div></div>)}
-          <h4 style={{ margin: '16px 0 4px' }}>{t('sdim.nutritional')}</h4>
-          {dims.filter((d) => d.group === 'nutrition').map((d) => <div key={d.key} style={{ margin: '10px 0' }}>
+          <div className="sd-parts">{((s.parts ?? []) as any[]).map((x) => <div key={x.key} className="sd-part"><span className="sd-pl">{t('score.part_' + x.key)}</span><span className="sd-pv"><b>{num(x.got)}</b> / {x.of} {t('score.pts')}</span><div className={'cbar ' + zc(x.of && x.got / x.of >= 0.8 ? 'g' : x.of && x.got / x.of >= 0.6 ? 'g2' : x.of && x.got / x.of >= 0.4 ? 'y' : x.of && x.got / x.of >= 0.2 ? 'w' : 'b')}><i style={{ width: Math.max(2, x.of ? 100 * x.got / x.of : 0) + '%' }} /></div></div>)}</div>
+          <h2 className="sd-h">{t('sdim.nutritional')}</h2>
+          {dims.filter((d) => d.group === 'nutrition').map((d) => <div key={d.key} className="sd-row">
             <Row spread><span>{t('sdim.' + d.key)}{d.scale?.estimated ? ' *' : ''}</span>{d.missing ? <Muted>{t('sdim.missing')}</Muted> : <b className={'ztxt ' + zc(d.scale?.tone ?? d.tone)}>{d.scale ? `${num(d.scale.value)} ${d.scale.unit}` : ''}{d.scale?.tier ? ' · ' + t('tier.' + d.scale.tier) : ''}</b>}</Row>
             {!d.missing && d.scale?.zones?.length ? <ScaleBar scale={d.scale} /> : !d.missing && d.score != null ? <div className={'cbar ' + zc(d.tone)}><i style={{ width: Math.max(2, d.score) + '%' }} /></div> : null}
             {d.key === 'fat' && d.detail?.sat != null && <p className="mut sm" style={{ margin: '2px 0 0' }}>{t('sdim.fatDetail', { s: num(d.detail.sat), f: num(d.detail.total ?? 0) })}</p>}
           </div>)}
-          <h4 style={{ margin: '16px 0 4px' }}>{t('sdim.ingredient')}</h4>
-          {dims.filter((d) => d.group === 'ingredients').map((d) => <div key={d.key} style={{ margin: '10px 0' }}>
+          <h2 className="sd-h">{t('sdim.ingredient')}</h2>
+          {dims.filter((d) => d.group === 'ingredients').map((d) => <div key={d.key} className="sd-row">
             <Row spread><span>{t('sdim.' + d.key)}</span>{d.score != null ? <b className={'ztxt ' + zc(d.tone)}>{d.score}/100</b> : <Muted>{t('sdim.missing')}</Muted>}</Row>
             {d.score != null && <div className={'cbar ' + zc(d.tone)}><i style={{ width: Math.max(2, d.score) + '%' }} /></div>}
           </div>)}
-          <p className="mut sm">{t('score.indicative')}</p>
+          <p className="mut sm sd-note">{t('score.indicative')}</p>
         </Collapsible>;
       })()}
       {p.nutriments && (() => {

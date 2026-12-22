@@ -1268,7 +1268,7 @@ def retailers(request: Request, barcode: str, body: RetailersReq, uid: str = Dep
     for ls in listings:
         # a store brand is always shown at its own chain (Picard products at Picard), whatever chains the user filtered on,
         # however the listing was recorded (an observed price outranks the own-brand rule in the stored match type)
-        if ls.chain_id not in retail.NAME_OF or ls.listing_status not in ("listed", "unverified") or (body.chains and ls.chain_id not in body.chains and ls.chain_id != own_id):
+        if ls.chain_id not in retail.NAME_OF or ls.chain_id in retail.ONLINE_ONLY or ls.listing_status not in ("listed", "unverified") or (body.chains and ls.chain_id not in body.chains and ls.chain_id != own_id):
             continue
         radius = max(1.0, min(body.radius_km, 50.0))
         near = retail.nearest(s, ls.chain_id, body.lat, body.lon, radius, k=3, refresh=False, widen=False)  # the full store list is loaded: exact, only inside the radius
@@ -1285,7 +1285,7 @@ def retailers(request: Request, barcode: str, body: RetailersReq, uid: str = Dep
                      "beyond_radius": beyond, "nearest_store": near[0] if near else None, "second_store": near[1] if len(near) > 1 else None, "stores": near})
     rows.sort(key=lambda r: (r["nearest_store"] is None, (r["nearest_store"] or {}).get("distance_m", 0)))
     return {"barcode": barcode, "product": p["name"], "size": q, "retailers": rows, "radius_km": body.radius_km,
-            "other_chains": [{"chain": n, "chain_id": i} for n, i in retail.ID_OF.items() if i not in {r["chain_id"] for r in rows} and retail.in_market(i, market.current())],
+            "other_chains": [{"chain": n, "chain_id": i} for n, i in retail.ID_OF.items() if i not in retail.ONLINE_ONLY and i not in {r["chain_id"] for r in rows} and retail.in_market(i, market.current())],
             "far_chains": far_chains, "filtered_out": len([ls for ls in listings if body.chains and ls.chain_id not in body.chains and ls.listing_status in ("listed", "unverified")]),
             "note": "A chain listing does not guarantee that the nearest branch has the product in stock."}
 
