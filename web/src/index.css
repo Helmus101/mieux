@@ -1307,3 +1307,42 @@ h2{margin:40px 0 12px}
 .sd-total span{color:var(--ink)}
 .sd-row .ztxt{color:color-mix(in srgb, var(--zc) 62%, #000)}   /* the rating colours are for bars; as text on white they need to be darker (4.5:1) */
 .sd-meta{margin:0}
+
+/* ===== In the aisle: the scanner is home, the card carries the whole answer ===== */
+.cam-nav{display:flex;gap:8px}
+.cam-btn{color:#fff;font-family:inherit}
+.cam-btn.wide{width:auto;gap:7px;padding:0 14px;border-radius:999px;font-size:15px;font-weight:600}
+.cam-btn.wide b{min-width:20px;padding:1px 6px;border-radius:99px;background:rgba(255,255,255,.22);font-size:13px;text-align:center}
+.cam-btn:active{transform:scale(.96)}
+.cam-btn:focus-visible,.cam-main:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.cam-mask{transition:transform .35s var(--ease)}
+.cam.has-peek .cam-mask{transform:translateY(-15dvh)}
+.cam.has-peek .cam-bottom{gap:0;padding-bottom:max(18px,calc(env(safe-area-inset-bottom) + 6px))}
+.cam.has-peek .cam-bottom p{font-size:15px}
+.cam.has-peek .partner-cam{display:none}
+.app:has(.cam) .toasts{bottom:auto;top:calc(env(safe-area-inset-top) + 72px);z-index:110}
+.peek{bottom:calc(56px + env(safe-area-inset-bottom));padding:4px 14px 14px;gap:12px;max-width:480px;margin:0 auto;cursor:default}
+.peek button{font-family:inherit}
+.peek-close{align-self:center;display:grid;place-items:center;width:88px;height:44px;margin:-8px 0 -18px;border:0;background:none;cursor:pointer}
+.peek-close i{width:40px;height:5px;border-radius:99px;background:var(--mut);opacity:.45}
+.peek-id{display:flex;align-items:flex-start;gap:8px}
+button.peek-top{flex:1;min-width:0;min-height:44px;padding:0;border:0;background:none;color:inherit;text-align:left;cursor:pointer}
+.peek-id .iconbtn{flex:none;min-width:44px;min-height:44px}
+button.peek-scores{padding:0;border:0;background:none;color:inherit;text-align:left;cursor:pointer;width:100%}
+.ptile{display:flex;flex-direction:column;gap:1px;min-width:0;padding:10px 14px;border-radius:16px;background:var(--fill)}
+.peek-scores:active .ptile{opacity:.75}
+.peek-alt{display:flex;align-items:center;gap:12px;width:100%;min-height:76px;padding:10px 12px;border:0;border-radius:16px;background:var(--accent);color:var(--accent-ink);text-align:left;cursor:pointer;transition:transform .15s var(--ease)}
+.peek-alt:active{transform:scale(.98)}
+.peek .peek-alt img{width:48px;height:48px;border-radius:10px}
+.peek-alt svg{flex:none}
+.peek-alt-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.peek-alt-t small{font-size:13px;font-weight:600;color:#A9DDBB}
+.peek-alt-t b{font-size:15px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.peek-alt-t>span{font-size:14px;font-variant-numeric:tabular-nums}
+.peek-alt.wait{justify-content:center;background:var(--fill);color:var(--mut);font-size:15px;font-weight:600;cursor:default}
+.peek .peek-cta.quiet{background:var(--fill);color:var(--ink)}
+.peek-slow{margin:12px 0 0;text-align:center;font-size:14px;font-weight:600;color:var(--mut)}
+button.peek-handle{width:100%;min-height:32px;border:0;background:none}
+@media (max-height:700px){.cam-frame{width:66%}.peek .peek-top img{width:48px;height:48px}.peek-n{font-size:32px}.cam.has-peek .cam-mask{transform:translateY(-17dvh)}}
+@media (prefers-reduced-motion:reduce){.cam-mask,.peek-alt{transition:none}}
+.peek-scores>.ptile{align-self:stretch;height:100%;box-sizing:border-box}

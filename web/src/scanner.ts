@@ -11,6 +11,7 @@ export class Cancelled extends Error { constructor() { super('cancelled'); this.
 
 /** isCurrent lets a caller abandon a start that was superseded (React StrictMode mounts twice; fast navigation) before it touches the video. */
 export async function openCamera(video: HTMLVideoElement, isCurrent: () => boolean = () => true): Promise<MediaStream> {
+  if (!navigator.mediaDevices?.getUserMedia) throw new DOMException('no camera API', 'NotFoundError');   // some in-app browsers: the screen then offers a photo instead
   const stream = await navigator.mediaDevices.getUserMedia({
     audio: false,
     video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30 } },
@@ -102,7 +103,8 @@ export async function scanBarcodes(video: HTMLVideoElement, onCode: (code: strin
     const Z = await import('./zxing');
     const reader = new Z.MultiFormatUPCEANReader();
     // Also try the picture with its colours inverted (light bars on dark packaging) when the normal read finds nothing.
-    const decodeBoth = (rd: any, canvas: HTMLCanvasElement) => { try { return Z.decodeCanvas(rd, canvas); } catch { cx.globalCompositeOperation = 'difference'; cx.fillStyle = '#fff'; cx.fillRect(0, 0, canvas.width, canvas.height); cx.globalCompositeOperation = 'source-over'; return Z.decodeCanvas(rd, canvas); } };
+    // That second try doubles the work, so only every fourth frame pays for it.
+    const decodeBoth = (rd: any, canvas: HTMLCanvasElement, inverted: boolean) => { try { return Z.decodeCanvas(rd, canvas); } catch (e) { if (!inverted) throw e; cx.globalCompositeOperation = 'difference'; cx.fillStyle = '#fff'; cx.fillRect(0, 0, canvas.width, canvas.height); cx.globalCompositeOperation = 'source-over'; return Z.decodeCanvas(rd, canvas); } };
     let seen = '', seenAt = 0;
     let n = 0;
     const loop = () => {
@@ -113,9 +115,9 @@ export async function scanBarcodes(video: HTMLVideoElement, onCode: (code: strin
         if (view === 2) { const g = { sx: 0, sy: 0, sw: video.videoWidth, sh: video.videoHeight }, k = Math.min(1, 1280 / g.sw); cv.width = Math.round(g.sw * k); cv.height = Math.round(g.sh * k); cx.drawImage(video, 0, 0, cv.width, cv.height); }
         else crop(view ? 1280 : 800);
         try {
-          const c = decodeBoth(reader, cv), now = Date.now();
+          const c = decodeBoth(reader, cv, n % 4 === 0), now = Date.now();
           // ZXing misreads more often than the native detector: trust a code once two reads in a row agree
-          if (validBarcode(c)) { if (c === seen && now - seenAt < 1200) { if (done(c)) return; } else { seen = c; seenAt = now; } }
+          if (validBarcode(c)) { if (c === seen && now - seenAt < 1200) { if (done(c)) return; } else { seen = c; seenAt = now; n--; } }   // confirm on the very next frame with the view that just worked
         } catch { /* no code in this frame */ }
       }
       nextFrame(loop);
@@ -149,4 +151,14 @@ export async function decodeImage(file: Blob): Promise<string | null> {
     try { const c = zx.decodeCanvas(reader, cv); if (validBarcode(c)) return c; } catch { /* next size */ }
   }
   return null;
+}
+
+/** Is the camera still delivering pictures? After the phone was locked or another app was in front, iOS can leave a live-looking stream that shows black. */
+export async function cameraAlive(stream: MediaStream | null, video: HTMLVideoElement | null): Promise<boolean> {
+  const track = stream?.getVideoTracks()[0];
+  if (!track || !video || track.readyState !== 'live') return false;
+  await video.play().catch(() => undefined);
+  const at = video.currentTime;
+  await new Promise((r) => setTimeout(r, 500));
+  return track.readyState === 'live' && !track.muted && video.currentTime > at;
 }

@@ -126,6 +126,16 @@ never overwrites an Open Prices or web-checked row, No / Unknown remove nothing,
 the sheet's own method note says it is inferred from each chain's assortment structure, not scraped from catalogues, so it is the weakest source. A new sheet replaces the tables; rerun
 the script, then ship the tables as for `brand_chain` (backup `alt_index.db.prev-<date>`). Shipped 2026-12-19: 9,212 `matrix` rows (backups `alt_index.db.prev-20261219c` on the server).
 
+### Same type is not always the same thing (2026-12-24)
+
+An audit of 48 much-scanned products found types holding two kinds of thing: flour offered for Chocapic, Oasis for almond milk, baby food for madeleines, muesli for chocolate. `alt_gates.different_kind()` now refuses a candidate when both products' own OFF tags say what they are and share no kind; a product without a telling tag is never refused. `alt_gates.misread_prices()` drops a price more than 8x away from the median of the comparable products (at least 8 prices): 3 kg of biscuits at 0.53 EUR/kg. Both run at request time, on purpose: no placement rebuild and no data shipped. Add a tag to `_KINDS` and a case to `tests/test_alt_kinds.py` for the next one.
+
+The idempotency cache must keep the `Content-Encoding` of the answer it replays: without it a second alternatives request within 10 s reached the phone as unreadable gzip.
+
+## In-store opening (2026-12-24)
+
+`web/public/sw.js` gives the network 250 ms on opening, then serves the saved app; a new version is saved only once all its scripts are on the device, so it shows at the next opening. The alternatives answer is slimmed (`slim()` in `web/src/alternatives.ts`) before it is cached: the full one is over the cache limit. A field the list or the scan card starts reading must be kept there.
+
 ## Receipts
 
 `backend/app/receipts.py` parses receipts deterministically (no LLM for arithmetic; the user confirms every product

@@ -7,6 +7,7 @@ Every function here is pure: it gets what it needs as arguments (the Open Food F
 """
 import os
 import re
+import statistics
 import unicodedata
 from functools import lru_cache
 from typing import Any, Dict, List, Optional
@@ -50,6 +51,52 @@ def _plain(s: Optional[str]) -> str:
     return unicodedata.normalize("NFD", (s or "").lower()).encode("ascii", "ignore").decode()
 
 
+# What a product plainly is, read from its own Open Food Facts tags. A stored type can hold two kinds of thing under one name ("Farine de 5
+# céréales" beside breakfast cereals, Oasis beside almond milk): when both products say what they are and share nothing, neither replaces
+# the other. A product with no telling tag is never refused here: missing tags prove nothing.
+_KINDS = {
+    "flour": {"flours", "cereal-flours", "wheat-flours", "baking-mixes"},
+    "grain": {"cereal-grains"},
+    "breakfast": {"breakfast-cereals", "mueslis", "flakes", "cereal-flakes", "rolled-oats"},
+    "baked": {"biscuits", "biscuits-and-cakes", "cakes", "breads", "viennoiseries", "brioches", "crackers", "rusks", "crispbreads"},
+    "plant_milk": {"plant-based-milk-alternatives", "plant-milks", "milk-substitutes"},
+    "soft_drink": {"fruit-based-beverages", "fruit-juices", "sodas", "iced-teas", "fruit-nectars", "syrups"},
+    "plant_yogurt": {"non-dairy-yogurts", "soy-milk-yogurts", "non-dairy-fermented-foods"},
+    "compote": {"compotes", "apple-compotes", "fruit-purees"},
+    "chocolate": {"chocolates", "chocolate-candies", "bonbons"},
+    "cocoa_powder": {"cocoa-and-chocolate-powders", "instant-chocolate-powders", "cocoa-powders"},
+    "cheese": {"cheeses", "fresh-cheeses", "cream-cheeses"},
+    "meat_free": {"meat-alternatives", "meat-analogues"},
+}
+_KIND_OF = {"en:" + tag: kind for kind, tags in _KINDS.items() for tag in tags}
+# These decide alone: baby food is only an alternative to baby food, a sweet cappuccino mix only to another one, whatever else they share.
+_ALONE = ({"en:baby-foods", "en:baby-milks", "en:cereals-for-babies"}, {"en:powdered-cappucino", "en:cappuccino"})
+
+
+def different_kind(a: Dict[str, Any], b: Dict[str, Any]) -> bool:
+    """True when the two products' own tags say they are different kinds of thing."""
+    ta, tb = set(a.get("categories") or []), set(b.get("categories") or [])
+    if not ta or not tb:
+        return False
+    if any(bool(ta & alone) != bool(tb & alone) for alone in _ALONE):
+        return True
+    ka, kb = {_KIND_OF[t] for t in ta if t in _KIND_OF}, {_KIND_OF[t] for t in tb if t in _KIND_OF}
+    return bool(ka and kb and not ka & kb)
+
+
+MISREAD_BAND = 8.0        # same band as webprice.PLAUSIBLE_BAND: further than this from the median of comparable products is a typing error, not a bargain
+MISREAD_MIN_POOL = 8      # fewer prices than this give no trustworthy median
+
+
+def misread_prices(prices: Dict[str, float]) -> set:
+    """Barcodes whose price per 100 g cannot be right next to comparable products (3 kg of biscuits at 0.53 EUR/kg)."""
+    known = {k: v for k, v in prices.items() if isinstance(v, (int, float)) and v > 0}
+    if len(known) < MISREAD_MIN_POOL:
+        return set()
+    mid = statistics.median(known.values())
+    return {k for k, v in known.items() if v < mid / MISREAD_BAND or v > mid * MISREAD_BAND}
+
+
 def mieux_gate(off: Any, orig: Dict[str, Any], kept: List[Dict[str, Any]]) -> Optional[List[Dict[str, Any]]]:
     """The Mieux taxonomy gate. Only products placed at a specific type take part: a candidate must be in the scanned product's
     category, and in its exact type whenever enough of those exist. Returns None when the gate does not apply (the scanned
@@ -73,7 +120,8 @@ def mieux_gate(off: Any, orig: Dict[str, Any], kept: List[Dict[str, Any]]) -> Op
         return None
     if not places:
         return None
-    in_cat = [c for c in kept if (places.get(c["barcode"]) or {}).get("level") == 3 and places[c["barcode"]]["category"] == o["category"]]
+    in_cat = [c for c in kept if (places.get(c["barcode"]) or {}).get("level") == 3 and places[c["barcode"]]["category"] == o["category"]
+              and not different_kind(orig, c)]
     own = {t for t in ([o.get("type")] + list(o.get("types") or [])) if t}   # "sliced smoked salmon" also counts plain "smoked salmon"
     exact = [c for c in in_cat if places[c["barcode"]]["type"] in own]
     exact = [{**c, "mieux_match": "exact"} for c in exact]   # the Mieux type is the authority: main.py grades these as level 1

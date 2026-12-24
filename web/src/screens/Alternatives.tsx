@@ -5,7 +5,7 @@ import { api } from '@shared/api/client';
 import { t } from '@shared/i18n';
 import { useProfile } from '@shared/stores';
 import { chainsFor } from '@shared/chains';
-import { cachedAlternatives, fetchAlternatives, hasAlternatives, NEAR_KM } from '../alternatives';
+import { cachedAlternatives, fetchAlternatives, hasAlternatives, NEAR_KM, rowsFor } from '../alternatives';
 import { Button, Card, ChainLogo, EmptyState, Muted, NavBar, Screen, Segmented, Skeleton, Loader, Toast, haptic } from '../ui';
 import { formatCents, isLiquid, unitPrice } from '@shared/utils/format';
 import { routes, useNav } from '../nav';
@@ -85,22 +85,7 @@ export default function Alternatives() {
   });
   // The backend ranks by one value score (affordability, nutrition and efficiency, weighted by the chosen profile).
   // Every profile is ranked by the server in the same answer: pick the chosen profile's score and order, no new request.
-  const sourceRows = (k: string, vp: string = vpSel): any[] => {
-    let rows = (r?.rankings?.[k] ?? []) as any[];
-    // The value ranking can legitimately be empty (every candidate's price too old or unverifiable) while the
-    // match list still has real alternatives: show those rather than claiming there is nothing.
-    const fallback = !rows.length && k === 'value';
-    if (fallback) rows = ((r?.rankings?.match ?? r?.alternatives ?? []) as any[]);
-    const per = new Map<string, any>(((r?.rankings?.profiles?.[vp] ?? []) as any[]).map((x, i) => [x.code, { ...x, rank: i }]));
-    // On the Nutrition profile an alternative is only worth showing if its quality score beats the scanned product's.
-    const oq = r?.original?.score?.total;
-    if (vp === 'nutrition' && typeof oq === 'number') rows = rows.filter((e) => { const q = e.quality_score ?? e.product?.score?.total; return typeof q === 'number' && q > oq; });
-    if (!per.size || fallback) return rows;
-    // The server's order for this profile is the ranking: value score first, then a deliberately varied top 10 (cheapest, best quality,
-    // store and national brands, several chains), fresh prices before year-old fill-ins, unknown quality last. Keep it as sent.
-    return rows.filter((e) => per.has(e.product?.barcode)).map((e) => ({ ...e, value_score: per.get(e.product.barcode).value_score, why: per.get(e.product.barcode).why, _rank: per.get(e.product.barcode).rank }))
-      .sort((a, b) => a._rank - b._rank);
-  };
+  const sourceRows = (k: string, vp: string = vpSel): any[] => rowsFor(r, k, vp);
   const listOf = (k: string, ignoreChain = false, prof: string = vpSel) => {
     const seen = new Set<string>();
     return sourceRows(k, prof).map(rowOf).filter((e: any) => {

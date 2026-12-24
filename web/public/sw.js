@@ -1,9 +1,9 @@
 // Service worker: the app opens instantly from the cache and updates itself in the background. API calls always go to the network.
 // Bump C on every change to this file: the old cache is dropped on activation.
-const C = 'mieux-shell-v8';
+const C = 'mieux-shell-v9';
 const IMG = 'mieux-img-v1';   // product photos: kept between visits, never dropped with the shell cache
 const IMG_MAX = 300;
-const SHELL = ['/app', '/favicon.svg', '/icon-180.png', '/icon-192.png', '/logo.svg', '/manifest.webmanifest'];
+const SHELL = ['/favicon.svg', '/icon-180.png', '/icon-192.png', '/logo.svg', '/manifest.webmanifest'];
 
 // Shown only when a page is requested while offline and nothing is cached yet (first visit without network).
 const OFFLINE_PAGE = `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Mieux — hors ligne</title>
@@ -13,7 +13,7 @@ button{font:inherit;font-weight:600;padding:14px 22px;border-radius:8px;border:0
 <body><div><b>mieux<i>.</i></b><p>Pas de connexion pour l'instant. L'application s'ouvrira dès que le réseau revient.</p><button onclick="location.reload()">Réessayer</button></div></body></html>`;
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(C).then((c) => Promise.allSettled(SHELL.map((u) => c.add(u)))));  // a missing icon must not block the install
+  e.waitUntil(Promise.allSettled([...SHELL.map((u) => caches.open(C).then((c) => c.add(u))), saveShell()]));  // a missing icon must not block the install
   self.skipWaiting();
 });
 self.addEventListener('activate', (e) => {
@@ -29,6 +29,33 @@ const refresh = (req) => fetch(req).then((r) => {
   if (r.ok && (isPage || !html)) { const cp = r.clone(); caches.open(C).then((c) => c.put(req, cp)); }
   return r;
 });
+// The saved shell is only replaced once every script it needs is on the device too. Otherwise the next opening in a shop would start
+// from a page whose files still have to be downloaded over a weak signal. Pages nobody opens in the aisle are left out.
+const NOT_IN_SHOP = /\/(BlogPost|Blog|Landing|Legal|Method|Usage)-/;
+const ASSET_MAX = 160;
+async function saveShell(res) {
+  const c = await caches.open(C), page = res || await clean(await fetch('/app', { cache: 'no-cache' }));
+  if (!page.ok) return;
+  const seen = new Set();
+  const take = async (text) => {
+    const found = [...new Set([...text.matchAll(/(?:\.?\/)?(?:assets\/)?([\w-]+-[\w-]{8}\.(?:js|css))/g)].map((m) => '/assets/' + m[1]))].filter((u) => !seen.has(u) && !NOT_IN_SHOP.test(u));
+    found.forEach((u) => seen.add(u));
+    await Promise.all(found.map(async (u) => {
+      let f = await c.match(u);
+      if (!f) {
+        f = (await caches.match(u)) || await fetch(u);
+        if (!f.ok || (f.headers.get('content-type') || '').includes('text/html')) throw new Error('missing ' + u);
+        await c.put(u, f.clone());
+      }
+      if (u.endsWith('.js')) await take(await f.text());
+    }));
+  };
+  const had = await c.match('/app');
+  try { await take(await page.clone().text()); } catch (err) { if (had) return; }   // keep the complete older version; with none saved, an incomplete one is still better than nothing
+  await c.put('/app', page);
+  const old = (await c.keys()).filter((k) => { const p = new URL(k.url).pathname; return p.startsWith('/assets/') && !seen.has(p); });
+  await Promise.all(old.slice(0, Math.max(0, old.length + seen.size - ASSET_MAX)).map((k) => c.delete(k)));
+}
 // A navigation must never be answered with a redirected response (the browser turns it into a network error): rebuild it clean.
 const clean = (r) => (r && r.redirected ? r.blob().then((b) => new Response(b, { status: r.status, statusText: r.statusText, headers: r.headers })) : r);
 const offline = () => new Response(OFFLINE_PAGE, { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
@@ -49,13 +76,14 @@ self.addEventListener('fetch', (e) => {
   const req = e.request, u = new URL(req.url);
   if (req.method === 'GET' && req.destination === 'image' && isPhoto(u)) { e.respondWith(photo(req)); return; }
   if (req.method !== 'GET' || u.origin !== location.origin || u.pathname.startsWith('/v1')) return;
-  if (req.mode === 'navigate') {  // the shell: the fresh copy when the network answers quickly (so a new version shows at once), the saved copy when it is slow or offline
+  if (req.mode === 'navigate') {  // the shell: the fresh copy when it arrives almost at once, else the saved one. In a shop the network is slow and the shopper is waiting: 250 ms is all it gets.
+    const net = fetch('/app', { cache: 'no-cache' }).then(clean);
+    e.waitUntil(net.then((r) => (r.ok ? saveShell(r.clone()) : undefined)).catch(() => undefined));
     e.respondWith(caches.match('/app').then((m) => {
-      const net = refresh(new Request('/app')).then(clean);
       const good = (r) => (r && r.type !== 'error' && (r.ok || r.status === 503) ? r : null);
       if (!m) return net.then((r) => good(r) || offline(), offline);
       const keep = clean(m);
-      return Promise.race([net.then((r) => good(r) || keep, () => keep), new Promise((ok) => setTimeout(() => ok(keep), 1200))]);
+      return Promise.race([net.then((r) => good(r) || keep, () => keep), new Promise((ok) => setTimeout(() => ok(keep), 250))]);
     }).catch(offline));
     return;
   }

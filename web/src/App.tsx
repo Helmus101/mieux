@@ -85,6 +85,19 @@ function Shell() {
   const scanCount = useHistory((st) => st.scans.length);
   const { onboarded, priorities, diet, allergens, language } = profile;
   useEdgeSwipeBack(back, sectionOf(pathname) !== 'scan');  // the scanner is full screen: no gesture there
+  // Phone back out of the pocket after a while: the next product is what matters, so the scanner opens instead of the product read earlier (still one "back" away).
+  const { go } = useNav();
+  useEffect(() => {
+    let left = 0;
+    const on = () => {
+      if (document.visibilityState === 'hidden') { left = Date.now(); return; }
+      const at = sectionOf(window.location.pathname);
+      if (left && Date.now() - left > 10 * 60_000 && (at === 'product' || at === 'alternatives')) go(routes.scan);
+      left = 0;
+    };
+    document.addEventListener('visibilitychange', on);
+    return () => document.removeEventListener('visibilitychange', on);
+  }, []);
   // Set locale on app load
   useEffect(() => { if (language) setLocale(language); }, [language]);
   useEffect(() => { startClarityIfAllowed(); }, []);

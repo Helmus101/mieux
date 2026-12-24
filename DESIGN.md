@@ -38,6 +38,9 @@ Radius 8 / 12 (app), 14-28 (landing cards), pills 999px for buttons. Landing pag
 Arrival is choreographed on the product and alternatives screens: header, then scores (which count up over 900ms, quart ease-out, the second 140ms after the first), then details, then the call to action, each a 14px rise on transform and opacity only. Cards on the alternatives screen stagger by 70ms. All of it is off under `prefers-reduced-motion` (figures show their final value at once).
 Hero entrance only (12px rise, .5s, ease `cubic-bezier(.32,.72,0,1)`); landing sections fade in on scroll. Nothing loops. All motion off under `prefers-reduced-motion`; blur off under `prefers-reduced-transparency`.
 
+## In the aisle (2026-12-24)
+The scanner is the home screen: Enregistrés and Profil sit on it (no ×), and one scan answers on one card, without another tap: product, two scores, save. When a score is not green, or the product conflicts with an allergy or a diet, the card also puts forward one better option (green row: why, name, its quality, price difference per kilo). A good product only gets a quiet "Voir les alternatives": pushing a replacement for a good choice is noise. The row never offers a cheaper product that loses more than 15 quality points. The full page is a history entry, so the phone's back gesture closes it. A network failure says so and retries by itself; it is never shown as "product not found".
+
 ## Rules
 - One dominant action per view.
 - No decorative imagery; product photos and the real example carry the page.

@@ -175,7 +175,7 @@ app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 app.add_middleware(GZipMiddleware, minimum_size=800)
 
 
-_IDEM: Dict[str, Any] = {}   # (session, path, key) -> (expires, status, body, content-type)
+_IDEM: Dict[str, Any] = {}   # (session, path, key) -> (expires, status, body, content-type, content-encoding)
 
 
 MAX_BODY_BYTES = int(os.getenv("MAX_BODY_BYTES", str(1_000_000)))   # JSON only (no file uploads): 1 MB is far above any real request
@@ -200,17 +200,17 @@ async def idempotency(request, call_next):
         return await call_next(request)
     from starlette.responses import Response
     import time as _t
-    k = f"{request.headers.get('x-session-id', '')}|{request.url.path}|{key}"
+    k = f"{request.headers.get('x-session-id', '')}|{request.url.path}|{key}|{'gzip' in request.headers.get('accept-encoding', '')}"
     now = _t.time()
     for old in [x for x, v in _IDEM.items() if v[0] < now]:
         _IDEM.pop(old, None)
     hit = _IDEM.get(k)
     if hit:
-        return Response(content=hit[2], status_code=hit[1], media_type=hit[3], headers={"Idempotent-Replay": "true"})
+        return Response(content=hit[2], status_code=hit[1], media_type=hit[3], headers={"Idempotent-Replay": "true", "Vary": "Accept-Encoding", **({"Content-Encoding": hit[4]} if hit[4] else {})})   # the kept body is already compressed: without this header the phone reads noise
     resp = await call_next(request)
     if resp.status_code < 400 and len(_IDEM) < 2000:
         body = b"".join([c async for c in resp.body_iterator])
-        _IDEM[k] = (now + 120, resp.status_code, body, resp.media_type or "application/json")
+        _IDEM[k] = (now + 120, resp.status_code, body, resp.headers.get("content-type") or "application/json", resp.headers.get("content-encoding"))
         return Response(content=body, status_code=resp.status_code, media_type=resp.media_type, headers=dict(resp.headers))
     return resp
 
@@ -2156,6 +2156,8 @@ def alternatives(request: Request, background: BackgroundTasks, barcode: str, bo
             # The same thing first: when enough products are the very same type (level 1), neighbouring types are not offered.
             same_type = [c for c in kept if c["substitution"]["level"] == 1]
             peers = same_type if len(same_type) >= engine.MIN_SAME_TYPE else kept
+    _wrong = alt_gates.misread_prices({c["barcode"]: prices.get(c["barcode"]) for c in peers})
+    peers = [c for c in peers if c["barcode"] not in _wrong]
     stages["comparable"] = len(peers)
 
     # Strict additive rescoring is the expensive part of preparing a candidate (full score recompute), so it runs
