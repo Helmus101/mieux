@@ -12,7 +12,7 @@ import CommandMenu from './CommandMenu';
 import NetStatus from './NetStatus';
 import UpdateToast from './UpdateToast';
 import { NewsPrompt } from './NewsSignup';
-import { startClarityIfAllowed } from './clarity';
+import { ClarityAsk, startClarityIfAllowed } from './clarity';
 import { useEdgeSwipeBack } from './gestures';
 import { APP_PATH } from './install';
 import './index.css';
@@ -125,6 +125,7 @@ function Shell() {
       <ToastHost />
       <InstallPrompt />
       <UpdateToast />
+      {scanCount >= 3 && sectionOf(pathname) !== 'scan' && <ClarityAsk />}
       <NewsPrompt scans={scanCount} />
       <CommandMenu />
     </div>

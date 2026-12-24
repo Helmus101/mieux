@@ -172,7 +172,7 @@ app.state.limiter = limiter
 app.add_middleware(SlowAPIMiddleware)
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
-app.add_middleware(GZipMiddleware, minimum_size=800)
+app.add_middleware(GZipMiddleware, minimum_size=800, compresslevel=5)   # level 9 (the default) costs several times the CPU for a few percent
 
 
 _IDEM: Dict[str, Any] = {}   # (session, path, key) -> (expires, status, body, content-type, content-encoding)
@@ -732,7 +732,7 @@ def _web_price_for(s: Session, barcode: str, max_seconds: Optional[float] = None
 
 
 @app.get("/v1/products/{barcode}/web-price")
-@limiter.limit("60/minute")
+@limiter.limit("180/minute")   # one per scan, and everyone on a shop's Wi-Fi or a mobile operator's shared address counts as one client; paid searches have their own daily cap
 def product_web_price(request: Request, barcode: str, uid: str = Depends(user), s: Session = Depends(get_db)):
     """One search for a product with no price: returns {price: {pack_cents, per100_cents, stores, chains, source_urls, approximate}} or {price: null}.
 
@@ -2006,6 +2006,29 @@ def _legacy_candidates(s: Session, orig: Dict[str, Any], body: "AltReq", allerge
     return peers
 
 
+_CAND_CACHE: Dict[Any, Dict[str, Any]] = {}      # (market, code) -> normalised candidate, shared by everyone: nothing in it depends on the person
+_CAND_MAX = int(os.getenv("CANDIDATE_CACHE", "20000"))
+_CAND_TTL = 3600.0                              # rows changed on the volume (apply_taxo_rows, a new import) are picked up within the hour
+_cand_since = 0.0
+
+
+def _candidates_by_code(codes: List[str]) -> List[Dict[str, Any]]:
+    """Normalised products for the pool, in the order quick_products gives them on a cold cache. Normalising ~1,000 products per request
+    was two thirds of the cost of an alternatives answer, and people in the same shop scan the same products."""
+    global _cand_since
+    now_ = time.time()
+    if now_ - _cand_since > _CAND_TTL or len(_CAND_CACHE) > _CAND_MAX:
+        _CAND_CACHE.clear()
+        _cand_since = now_
+    m = market.current()
+    have = {c: hit for c in codes if (hit := _CAND_CACHE.get((m, c))) is not None}
+    fresh = {}
+    for raw in app.state.off.quick_products([c for c in codes if c not in have]):
+        p = normalize(raw, with_score=False)
+        fresh[p["barcode"]] = _CAND_CACHE[(m, p["barcode"])] = p
+    return [p for c in codes if (p := have.get(c) or fresh.get(c)) is not None]
+
+
 def _index_pool(s: Session, uid: str, orig: Dict[str, Any], body: "AltReq", allergens: List[str], sel_names: List[str]):
     """Candidates from the alternatives database: brand, supermarket and an observed price are guaranteed by construction
     (scripts/build_alt_index.py), so there is nothing to look up per candidate. Returns (peers, orig_price, prices, points, shops)."""
@@ -2026,8 +2049,7 @@ def _index_pool(s: Session, uid: str, orig: Dict[str, Any], body: "AltReq", alle
     peers: List[Dict[str, Any]] = []
     prices: Dict[str, float] = {}
     points: Dict[str, Any] = {}
-    for raw in app.state.off.quick_products(list(by_code)):
-        p = normalize(raw, with_score=False)
+    for p in _candidates_by_code(list(by_code)):
         row = by_code.get(p["barcode"])
         if row is None:
             continue
@@ -2052,7 +2074,7 @@ def _mieux_gate(orig: Dict[str, Any], kept: List[Dict[str, Any]]) -> Optional[Li
 
 
 @app.post("/v1/products/{barcode}/alternatives")
-@limiter.limit("60/minute")   # the product page prefetches and the screen asks again; one mobile network address is shared by many people
+@limiter.limit("180/minute")   # the scan card and the product page prefetch and the screen asks again; one mobile network address is shared by many people
 def alternatives(request: Request, background: BackgroundTasks, barcode: str, body: AltReq, uid: str = Depends(user), s: Session = Depends(get_db), lang: str = Depends(lang_of)):
     _SEARCH_DEADLINE.set(time.time() + 10)
     bad = [p for p in body.priorities if p not in engine.PRIORITIES]
@@ -2358,7 +2380,10 @@ def alternatives(request: Request, background: BackgroundTasks, barcode: str, bo
         _shown = [((a.get("product") or {}).get("barcode")) for a in res.get("alternatives") or []]
         s.add(db.AlternativeResult(user_id=uid, original_product_id=barcode, request=body.model_dump_json(), response=json.dumps({"shown": _shown, "already_great": bool(res.get("already_great"))})))
     s.commit()
-    return res
+    try:
+        return JSONResponse(res)     # already plain data: FastAPI's own conversion walks up to 1.3 MB of it a second time
+    except TypeError:
+        return res
 
 
 # Comparison is switched off (hidden in the apps, no route): the function stays for now, unrouted.

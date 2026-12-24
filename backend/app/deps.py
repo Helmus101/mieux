@@ -22,7 +22,7 @@ def client_ip(request: Request) -> str:
 
 # Every route has a ceiling per client address (the explicit @limiter.limit decorators are stricter); anonymous
 # sessions are free to create, so without this the write routes were unbounded. Health checks are exempt.
-limiter = Limiter(key_func=client_ip, default_limits=[os.getenv("DEFAULT_RATE_LIMIT", "300/minute")])
+limiter = Limiter(key_func=client_ip, default_limits=[os.getenv("DEFAULT_RATE_LIMIT", "900/minute")])
 
 
 def lang_of(x_lang: Optional[str] = Header(None)) -> str:

@@ -136,6 +136,12 @@ The idempotency cache must keep the `Content-Encoding` of the answer it replays:
 
 `web/public/sw.js` gives the network 250 ms on opening, then serves the saved app; a new version is saved only once all its scripts are on the device, so it shows at the next opening. The alternatives answer is slimmed (`slim()` in `web/src/alternatives.ts`) before it is cached: the full one is over the cache limit. A field the list or the scan card starts reading must be kept there.
 
+## Capacity (2026-12-24)
+
+One shared-CPU Fly machine serves everyone; the alternatives answer is the expensive request. Prepared candidates are kept in memory for everyone (`_CAND_CACHE`, `CANDIDATE_CACHE` = 20,000 products, emptied hourly so shipped rows appear), the answer is sent without FastAPI's second conversion, and gzip runs at level 5. Limits count per network address, and a shop's Wi-Fi or a mobile operator puts many people behind one: 180/minute for alternatives and web price, 900/minute overall (`DEFAULT_RATE_LIMIT`). Paid price searches keep their own daily cap (`WEBPRICE_DAILY_CAP`).
+
+Microsoft Clarity loads only after the person agrees (`ClarityAsk`: after 3 scans, never over the scanner).
+
 ## Receipts
 
 `backend/app/receipts.py` parses receipts deterministically (no LLM for arithmetic; the user confirms every product
