@@ -1,3 +1,4 @@
 export { usePreferencesStore } from './preferencesStore';
 export { useHistory } from './historyStore';
-export { useProfile, apiPrefs, PRIORITY_KEYS, ALLERGEN_KEYS } from './profileStore';
+export type { ListEntry } from './historyStore';
+export { useProfile, apiPrefs, needsOf, PRIORITY_KEYS, ALLERGEN_KEYS } from './profileStore';

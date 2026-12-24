@@ -130,11 +130,17 @@ the script, then ship the tables as for `brand_chain` (backup `alt_index.db.prev
 
 An audit of 48 much-scanned products found types holding two kinds of thing: flour offered for Chocapic, Oasis for almond milk, baby food for madeleines, muesli for chocolate. `alt_gates.different_kind()` now refuses a candidate when both products' own OFF tags say what they are and share no kind; a product without a telling tag is never refused. `alt_gates.misread_prices()` drops a price more than 8x away from the median of the comparable products (at least 8 prices): 3 kg of biscuits at 0.53 EUR/kg. Both run at request time, on purpose: no placement rebuild and no data shipped. Add a tag to `_KINDS` and a case to `tests/test_alt_kinds.py` for the next one.
 
+A second audit (160 products, same day) widened this. Some kinds are *strict* (`_STRICT`: flour, dough, syrup, burger buns, olive oil, rice pudding): they outweigh a shared tag, because a brioche mix is tagged both `flours` and `brioches`. Cooked and dry pulses are kept apart (their weights, so their prices per kilo, do not compare). Products with no tags are left out once 5 tagged ones remain. A product the taxonomy could not place at a type (level 2) must share one of its two most specific tags with a candidate (`same_specific_tag`): "ready meal" alone offered fish fingers for falafels. Fewer, right alternatives are preferred to a full list. Known gaps: a product stored at a wrong type still gets a poor or empty list (an almond drink placed in white sugar); that needs a taxonomy rule and shipped rows.
+
 The idempotency cache must keep the `Content-Encoding` of the answer it replays: without it a second alternatives request within 10 s reached the phone as unreadable gzip.
 
 ## In-store opening (2026-12-24)
 
 `web/public/sw.js` gives the network 250 ms on opening, then serves the saved app; a new version is saved only once all its scripts are on the device, so it shows at the next opening. The alternatives answer is slimmed (`slim()` in `web/src/alternatives.ts`) before it is cached: the full one is over the cache limit. A field the list or the scan card starts reading must be kept there.
+
+### Shopping list and remembered swaps (2026-12-24)
+
+What people struggle with in the aisle is remembering, with one hand on the cart. `historyStore` keeps, on the device only, `saved` (the list; `insteadOf`, `done`) and `swaps` (scanned product -> chosen product, `fiq_h_swaps`, 300 at most). A swap outlives the list and shows on the scan card at once, without a network ("Votre choix"). It is shown only while the diet and allergies are those it was chosen under (`needsOf`): allergens are hard exclusions.
 
 ## Capacity (2026-12-24)
 

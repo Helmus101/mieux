@@ -2190,6 +2190,8 @@ def _alternatives(background: BackgroundTasks, barcode: str, body: AltReq, uid: 
             peers = kept
         else:
             for c in peers:
+                if alt_gates.different_kind(orig, c) or not alt_gates.same_specific_tag(orig, c):
+                    continue
                 sub = taxonomy.substitution(orig, c)
                 if sub is None or sub["level"] > body.substitution_max or c["id"] in rejected:
                     continue

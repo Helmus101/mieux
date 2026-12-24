@@ -73,7 +73,7 @@ export function rowsFor(r: any, k: string, vp: string): any[] {
     .sort((a, b) => a._rank - b._rank);
 }
 
-export interface Better { product: any; quality: number | null; betterQuality: boolean; cheaper: boolean; diffPerUnitCents: number | null; unit: 'kg' | 'L'; approx: boolean }
+export interface Better { product: any; quality: number | null; betterQuality: boolean; cheaper: boolean; diffPerUnitCents: number | null; pricePerUnitCents: number | null; unit: 'kg' | 'L'; approx: boolean }
 /** Points of quality a cheaper product may lose and still be put forward on the scan card (the full list keeps it, with its score). */
 const MAX_QUALITY_LOSS = 15;
 /** The alternative the scan card shows: among the first 10 ranked, the first that wins on one side without losing on the other (cheaper and not
@@ -90,7 +90,7 @@ export function bestAlternative(r: any, vp: string, myChains: string[] = []): Be
     const dq = typeof q === 'number' && typeof oq === 'number' ? Math.round(q) - Math.round(oq) : null;
     const betterQuality = dq != null && dq > 0, cheaper = diff != null && diff < 0;
     if (!betterQuality && (!cheaper || dq == null || dq < -MAX_QUALITY_LOSS)) continue;
-    const row: Better = { product: p, quality: typeof q === 'number' ? Math.round(q) : null, betterQuality, cheaper, diffPerUnitCents: diff, unit: ou === 'ml' ? 'L' : 'kg', approx: e.price_source?.source === 'web_search' || r?.original_price?.source?.source === 'web_search' };
+    const row: Better = { product: p, quality: typeof q === 'number' ? Math.round(q) : null, betterQuality, cheaper, diffPerUnitCents: diff, pricePerUnitCents: price != null ? Math.round(price * 10) : null, unit: (eu ?? ou) === 'ml' ? 'L' : 'kg', approx: e.price_source?.source === 'web_search' || r?.original_price?.source?.source === 'web_search' };
     if (dq != null && dq >= 0 && diff != null && diff <= 0) return row;
     first ??= row;
   }

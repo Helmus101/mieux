@@ -23,7 +23,6 @@
   ],
   "shortcuts": [
     { "name": "Scanner un produit", "short_name": "Scanner", "url": "/app/scan", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] },
-    { "name": "Produits enregistrés", "short_name": "Enregistrés", "url": "/app/list", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] },
-    { "name": "Comparer", "short_name": "Comparer", "url": "/app/compare", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] }
+    { "name": "Ma liste", "short_name": "Ma liste", "url": "/app/list", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] }
   ]
 }

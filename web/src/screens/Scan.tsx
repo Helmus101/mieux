@@ -25,7 +25,7 @@ export default function Scan() {
   const returning = useNavigationType() === 'POP';
   const [peek, setPeekState] = useState<string | null>(() => (returning && lastPeek && Date.now() - lastPeek.at < 10 * 60_000 ? lastPeek.code : null));
   const setPeek = (c: string | null) => { lastPeek = c ? { code: c, at: Date.now() } : null; setPeekState(c); };
-  const savedCount = useHistory((s) => s.saved.length);
+  const savedCount = useHistory((s) => s.saved.filter((x) => !x.done).length);
   const [online, setOnline] = useState(() => navigator.onLine !== false);
   useEffect(() => { const f = () => setOnline(navigator.onLine !== false); window.addEventListener('online', f); window.addEventListener('offline', f); return () => { window.removeEventListener('online', f); window.removeEventListener('offline', f); }; }, []);
   const locked = useRef(false);   // the result sheet is open: the camera keeps running but a new barcode must not replace what is being read
@@ -96,18 +96,19 @@ export default function Scan() {
       <div className="cam-mask"><div className={'cam-frame' + (on ? ' live' : ' idle') + (box ? ' seen' : '') + (hit ? ' hit' : '')} ref={frame}><i className="cam-laser" aria-hidden /></div></div>
       {box && on && <div className={'cam-box' + (hit ? ' hit' : '')} aria-hidden style={{ transform: `translate(${box.x - 6}px, ${box.y - 6}px)`, width: box.w + 12, height: box.h + 12 }} />}
       <div className="cam-top">
-        <div className="cam-nav">
-          <button className="cam-btn wide" onClick={() => leave(routes.list)}><svg viewBox="0 0 24 24" aria-hidden><path d="M6 4h12v17l-6-4.2L6 21z" /></svg>{t('tabs.list')}{savedCount > 0 && <b>{savedCount}</b>}</button>
-          <button className="cam-btn" onClick={() => leave(routes.profile)} aria-label={t('tabs.profile')}><svg viewBox="0 0 24 24" aria-hidden><path d="M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0" /></svg></button>
-        </div>
         {canTorch && on && <button className={'cam-btn' + (torch ? ' lit' : '')} onClick={flip} aria-label={t('scan.torch')} aria-pressed={torch}><svg viewBox="0 0 24 24"><path d="M7 3h10l-2 7v3l-3 3-3-3v-3zM12 16v5" /></svg></button>}
       </div>
       <PartnerNote cam />
       {peek && <ScanPeek code={peek} onClose={() => { locked.current = false; setPeek(null); }} onExpandedChange={(v) => { locked.current = v; }} />}
       <div className="cam-bottom">
-        {err ? <p className="cam-err" role="alert">{err}</p> : <p>{!online && !peek ? t('net.offline') : on ? t(peek ? 'scan.next' : 'scan.point') : opening ? t('scan.opening') : t('simple.camNeeded')}</p>}
+        {err ? <p className="cam-err" role="alert">{err}</p> : !peek && <p>{!online ? t('net.offline') : on ? t('scan.point') : opening ? t('scan.opening') : t('simple.camNeeded')}</p>}
         {!on && !opening && <button className="cam-main" onClick={start}>{t('scan.open')}</button>}
-        {!peek && <label className="cam-link">{t('scan.gallery')}<input type="file" accept="image/*" hidden onChange={(e) => fromPhoto(e.target.files?.[0])} /></label>}
+        {/* Everything the thumb needs is down here: one hand holds the phone, the other pushes the cart. */}
+        <div className="cam-bar">
+          <label className="cam-btn"><svg viewBox="0 0 24 24" aria-hidden><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.4" /></svg><span className="vh">{t('scan.gallery')}</span><input type="file" accept="image/*" className="vh" onChange={(e) => fromPhoto(e.target.files?.[0])} /></label>
+          <button className="cam-btn wide" onClick={() => leave(routes.list)}><svg viewBox="0 0 24 24" aria-hidden><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01" /></svg>{t('tabs.list')}{savedCount > 0 && <b>{savedCount}</b>}</button>
+          <button className="cam-btn" onClick={() => leave(routes.profile)} aria-label={t('tabs.profile')}><svg viewBox="0 0 24 24" aria-hidden><path d="M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0" /></svg></button>
+        </div>
       </div>
     </main>
   );

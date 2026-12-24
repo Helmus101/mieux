@@ -5,11 +5,12 @@ import { api } from '@shared/api/client';
 import { t } from '@shared/i18n';
 import { chainsFor } from '@shared/chains';
 import { formatCents } from '@shared/utils/format';
-import { useHistory, useProfile } from '@shared/stores';
+import { needsOf, useHistory, useProfile } from '@shared/stores';
 import { countScan } from './account';
 import { bestAlternative, cachedAlternatives, fetchAlternatives, hasAlternatives } from './alternatives';
 import { haptic, Loader, Skeleton } from './ui';
 import SaveButton from './SaveButton';
+import SwapButton from './SwapButton';
 import { routes, useNav } from './nav';
 import { PRODUCT_CACHE_MS, prodKey, readCache, writeCache } from './swr';
 import { getStrict } from '@shared/config';
@@ -113,6 +114,13 @@ export default function ScanPeek({ code, onExpandedChange, onClose }: { code: st
   // Another product is only pushed when this one is weak: a score that is not green, or something the shopper cannot eat. A good product is left
   // alone, with a quiet way to the list. Until the price is known the card waits rather than showing one and then the other.
   const weak = conflict || sc?.tone === 'w' || sc?.tone === 'b' || (pq != null && pq < 65), undecided = !weak && pq == null && !priceDone;
+  // Chosen on an earlier trip: shown at once, before any answer and without a network. This is the memory the shopper does not need to have.
+  const needs = useProfile(needsOf), swap = useHistory((s) => s.swaps[code]), mine = swap && (swap.needs ?? '') === needs ? swap : undefined;
+  const option = mine?.product ?? (best && weak ? { ...best.product, savedPrice: best.pricePerUnitCents != null ? { perKgCents: best.pricePerUnitCents, liquid: best.unit === 'L', estimate: best.approx } : undefined } : null);
+  const optionQ = mine ? mine.product.score?.total : best?.quality;
+  const optionWhy = mine ? 'scan.altMine' : best?.betterQuality && best.cheaper ? 'scan.altBoth' : best?.betterQuality ? 'scan.altQuality' : 'scan.altCheaper';
+  const optionPrice = mine ? (mine.product.savedPrice?.perKgCents > 0 ? `${mine.product.savedPrice.estimate ? '~ ' : ''}${formatCents(mine.product.savedPrice.perKgCents)}/${mine.product.savedPrice.liquid ? 'L' : 'kg'}` : '')
+    : best?.diffPerUnitCents ? `${best.approx ? '~ ' : ''}${best.diffPerUnitCents < 0 ? '−' : '+'}${formatCents(Math.abs(best.diffPerUnitCents))}/${best.unit}` : '';
   const verdict = conflict ? t('scan.peekConflict') : sc ? t('score.' + sc.band) : t('score.na');
   const failText: Record<Fail, [string, string]> = {
     notfound: [t('scan.peekFailed'), t('scan.peekNotIn')], notfood: [t('product.nf.foodTitle'), t('product.nf.food')],
@@ -138,22 +146,24 @@ export default function ScanPeek({ code, onExpandedChange, onClose }: { code: st
             {p.imageUrl && <img src={p.imageUrl} alt="" width={56} height={56} />}
             <span className="peek-main"><b>{p.name}</b><span className="mut sm">{stale ? t('history.offline') : p.brand && p.brand.toLowerCase() !== (p.name ?? '').toLowerCase() ? p.brand.split(',')[0] : ''}</span></span>
           </button>
-          <SaveButton product={p} />
+          {!option && !(ready && (!altsDone || undecided)) && <SaveButton product={p} />}
         </div>
         <button type="button" className="peek-scores" onClick={() => { if (tapped()) expand(); }}>
           <span className="ptile"><span className="peek-cap">{t('score.quality')}</span><span className="peek-n" style={{ color }}>{sc ? sc.total : '–'}<i>/100</i></span><small style={conflict ? { color: 'var(--bad)', fontWeight: 700 } : undefined}>{verdict}</small></span>
           <span className="ptile" aria-live="polite" aria-busy={!priceDone}><span className="peek-cap">{t('score.value')}</span><span className="peek-n" style={{ color: pq == null ? 'var(--mut)' : pq >= 65 ? 'var(--accent)' : pq >= 40 ? 'var(--warn)' : 'var(--bad)' }}>{pq != null ? <>{pq}<i>/100</i></> : priceDone ? '–' : <span className="mini-ring" aria-hidden />}</span><small>{pq == null && priceDone ? t('score.pqNone') : pq == null ? t('alt.pricing') : t(pq >= 65 ? 'score.pqGood' : pq >= 40 ? 'score.pqOk' : 'score.pqLow')}</small></span>
         </button>
-        {best && weak ? (
-          <button type="button" className="peek-alt" onClick={toAlts}>
-            {best.product.imageUrl ? <img src={best.product.imageUrl} alt="" width={44} height={44} /> : null}
-            <span className="peek-alt-t">
-              <small>{t(best.betterQuality && best.cheaper ? 'scan.altBoth' : best.betterQuality ? 'scan.altQuality' : 'scan.altCheaper')}</small>
-              <b>{best.product.name}</b>
-              <span>{[best.quality != null ? `${t('score.quality')} ${best.quality}` : '', best.diffPerUnitCents ? `${best.approx ? '~ ' : ''}${best.diffPerUnitCents < 0 ? '−' : '+'}${formatCents(Math.abs(best.diffPerUnitCents))}/${best.unit}` : ''].filter(Boolean).join(' · ')}</span>
-            </span>
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="m9 6 6 6-6 6" /></svg>
-          </button>
+        {option ? (
+          <div className="peek-alt">
+            <button type="button" className="peek-alt-go" onClick={toAlts}>
+              {option.imageUrl ? <img src={option.imageUrl} alt="" width={44} height={44} /> : null}
+              <span className="peek-alt-t">
+                <small>{t(optionWhy)}</small>
+                <b>{option.name}</b>
+                <span>{[optionQ != null ? `${t('score.quality')} ${Math.round(optionQ)}` : '', optionPrice].filter(Boolean).join(' · ')}</span>
+              </span>
+            </button>
+            <SwapButton product={option} original={{ id: p.id, name: p.name }} />
+          </div>
         ) : found && !undecided ? <button type="button" className={'peek-cta' + (weak ? '' : ' quiet')} onClick={toAlts}>{t('scan.altSee')}</button>
           : ready && (!altsDone || undecided) ? <div className="peek-alt wait" role="status"><span className="mini-ring" aria-hidden />{t('scan.altWait')}</div>
           : <button type="button" className="peek-cta quiet" onClick={() => { if (tapped()) expand(); }}>{t('scan.peekOpen')}</button>}

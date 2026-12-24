@@ -105,6 +105,9 @@ export const useProfile = create<State>((set, get) => {
   };
 });
 
+/** Diet and allergies as one text: a remembered choice only counts while they are the same. */
+export const needsOf = (p: { diet?: string; allergens?: string[] }) => `${p.diet ?? 'omnivore'}|${[...(p.allergens ?? [])].sort().join()}`;
+
 /** What the API needs, derived from the saved profile (budget/overall/additives are ranking priorities, the rest are fit checks). */
 export const apiPrefs = (p: Pick<Profile, 'priorities' | 'diet' | 'allergens'>) => ({ diet: p.diet, priorities: p.priorities, allergens: p.allergens });
 

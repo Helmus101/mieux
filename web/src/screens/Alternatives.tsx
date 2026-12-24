@@ -9,6 +9,7 @@ import { cachedAlternatives, fetchAlternatives, hasAlternatives, NEAR_KM, rowsFo
 import { Button, Card, ChainLogo, EmptyState, Muted, NavBar, Screen, Segmented, Skeleton, Loader, Toast, haptic } from '../ui';
 import { formatCents, isLiquid, unitPrice } from '@shared/utils/format';
 import { routes, useNav } from '../nav';
+import SwapButton from '../SwapButton';
 import { PartnerNote } from '../partner';
 import { friendlyError } from '../errors';
 
@@ -211,6 +212,8 @@ export default function Alternatives() {
                             {e.mv != null && <span className={'abadge ' + (e.mv >= 65 ? 'g' : e.mv >= 40 ? 'w' : 'b')} title={e.why}>{e.mv} {t('alt.valueShort')}</span>}
               <button className="flagbtn" aria-label={t('sub.notComparable')} title={t('sub.notComparable')} onClick={async (ev) => { ev.stopPropagation(); try { await api.substitutionVerdict(barcode!, e.product.id, 'not_comparable'); haptic('warning'); setHidden((h) => [...h, e.product.id]); setNote(t('sub.thanks')); setTimeout(() => setNote(null), 2000); } catch { /* offline: keep it */ } }}>⚑</button>
             </div>
+            {r.original?.id && <SwapButton className="acard-add" original={{ id: r.original.id, name: r.original.name }}
+              product={{ ...e.product, score: e.q != null ? { total: Math.round(e.q), tone: e.product.score?.tone } : e.product.score, savedPrice: u ? { perKgCents: u.perUnitCents, liquid: u.unit === 'L', estimate: !!e.ps_web } : undefined }} />}
             <div className="atext">
               <div className="atop">
                 <a className="aname" href={routes.product(e.product.id)} style={{ color: 'inherit' }} onClick={(ev) => { ev.preventDefault(); ev.stopPropagation(); open(); }}>{e.product.name}</a>

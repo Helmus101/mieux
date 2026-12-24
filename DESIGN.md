@@ -39,7 +39,9 @@ Arrival is choreographed on the product and alternatives screens: header, then s
 Hero entrance only (12px rise, .5s, ease `cubic-bezier(.32,.72,0,1)`); landing sections fade in on scroll. Nothing loops. All motion off under `prefers-reduced-motion`; blur off under `prefers-reduced-transparency`.
 
 ## In the aisle (2026-12-24)
-The scanner is the home screen: Enregistrés and Profil sit on it (no ×), and one scan answers on one card, without another tap: product, two scores, save. When a score is not green, or the product conflicts with an allergy or a diet, the card also puts forward one better option (green row: why, name, its quality, price difference per kilo). A good product only gets a quiet "Voir les alternatives": pushing a replacement for a good choice is noise. The row never offers a cheaper product that loses more than 15 quality points. The full page is a history entry, so the phone's back gesture closes it. A network failure says so and retries by itself; it is never shown as "product not found".
+The scanner is the home screen. Its controls (photo, Ma liste, Profil) are a bottom bar, within reach of the thumb that holds the phone; only the torch stays on top. One scan answers on one card, without another tap: product, two scores, save. When a score is not green, or the product conflicts with an allergy or a diet, the card also puts forward one better option (green row: why, name, its quality, price difference per kilo). A good product only gets a quiet "Voir les alternatives": pushing a replacement for a good choice is noise. The row never offers a cheaper product that loses more than 15 quality points. The full page is a history entry, so the phone's back gesture closes it. A network failure says so and retries by itself; it is never shown as "product not found".
+
+One + per card: on a weak product it adds the better option, on a good one the product itself. Never two save actions at once. The + becomes a check; the choice returns as "Votre choix" at the next scan. Ma liste is for ticking off: 56 px boxes, ticked lines go to the bottom, one button clears them.
 
 ## Rules
 - One dominant action per view.

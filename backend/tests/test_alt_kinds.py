@@ -15,11 +15,45 @@ def test_different_kinds_are_refused():
     assert alt_gates.different_kind(p("instant-coffees"), p("instant-coffees", "powdered-cappucino"))
 
 
+def test_more_kinds_from_the_160_product_audit():
+    d = alt_gates.different_kind
+    assert d(p("viennoiseries", "brioches"), p("flours", "viennoiseries", "brioches", "pastry-helpers"))   # Gâche, brioche mix
+    assert d(p("pie-dough", "shortcrust-pastry"), p("pizzas-pies-and-quiches", "quiches"))
+    assert d(p("pizzas"), p("flours", "wheat-flours"))
+    assert d(p("chocolates", "filled-chocolates"), p("meals", "cereal-semolinas", "savory-semolina-dishes"))   # Milka, couscous
+    assert d(p("sausages-with-lentils", "canned-meals", "meals-with-meat"), p("sauces"))
+    assert d(p("mashed-potatoes"), p("sauces", "tomato-sauces", "tomato-purees"))
+    assert d(p("vegetable-oils", "olive-oils"), p("vegetable-oils", "rapeseed-oils"))
+    assert d(p("crisps", "corn-chips"), p("breads", "flatbreads"))
+    assert d(p("prepared-salads", "pasta-salads"), p("fresh-vegetables", "leaf-salads"))
+    assert d(p("sodas", "kombuchas"), p("syrups"))
+    assert d(p("pulses", "lentils", "canned-legumes"), p("pulses", "lentils", "green-lentils"))   # cooked, dry
+    assert d(p("cakes", "dairy-desserts", "rice-puddings"), p("breads", "crispbreads"))
+    assert not d(p("yogurts", "skyrs"), p("fresh-cheeses"))   # skyr is filed under both
+    assert not d(p("crackers"), p("crackers-appetizers"))
+
+
+def test_a_vaguely_placed_product_needs_a_specific_tag_in_common():
+    falafel = p("frozen-foods", "meals", "plant-based-meals", "meals-with-falafels")
+    assert not alt_gates.same_specific_tag(falafel, p("frozen-foods", "meals", "fish-fingers"))
+    assert alt_gates.same_specific_tag(falafel, p("meals", "plant-based-meals"))
+    assert alt_gates.same_specific_tag({"categories": []}, p("meals"))
+
+
 def test_same_kind_or_unknown_is_kept():
     assert not alt_gates.different_kind(p("breakfast-cereals"), p("mueslis"))
     assert not alt_gates.different_kind(p("breakfast-cereals"), p("cereals-and-their-products"))   # says too little to refuse
     assert not alt_gates.different_kind(p("breakfast-cereals"), {"categories": []})
     assert not alt_gates.different_kind(p("baby-foods", "compotes"), p("baby-foods", "compotes"))
+
+
+def test_untagged_products_are_dropped_only_when_enough_others_remain():
+    def pool(n):
+        return [{"barcode": f"t{i}", "name": "Fromage ail", "categories": ["en:cheeses"]} for i in range(n)] + [{"barcode": "x", "name": "Mix tartare", "categories": []}]
+    off = Placed({**{f"t{i}": _at("P1") for i in range(6)}, "x": _at("P1"), "me": _at("P1")})
+    me = {"barcode": "me", "name": "Fromage", "categories": ["en:cheeses"]}
+    assert "x" not in {c["barcode"] for c in alt_gates.mieux_gate(off, me, pool(6))}
+    assert "x" in {c["barcode"] for c in alt_gates.mieux_gate(off, me, pool(3))}
 
 
 def test_misread_price_is_found():

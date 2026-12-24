@@ -56,21 +56,54 @@ def _plain(s: Optional[str]) -> str:
 # the other. A product with no telling tag is never refused here: missing tags prove nothing.
 _KINDS = {
     "flour": {"flours", "cereal-flours", "wheat-flours", "baking-mixes"},
-    "grain": {"cereal-grains"},
+    "dough": {"pie-dough", "doughs", "pizza-dough", "puff-pastry-doughs", "shortcrust-pastry"},
+    "grain": {"cereal-grains", "cereal-semolinas", "wheat-semolinas"},
+    "rice": {"rices"},
+    "pasta": {"pastas", "dry-pastas", "noodles", "fresh-pasta", "stuffed-pastas"},
     "breakfast": {"breakfast-cereals", "mueslis", "flakes", "cereal-flakes", "rolled-oats"},
-    "baked": {"biscuits", "biscuits-and-cakes", "cakes", "breads", "viennoiseries", "brioches", "crackers", "rusks", "crispbreads"},
+    "baked": {"biscuits", "biscuits-and-cakes", "cakes", "breads", "viennoiseries", "brioches", "crackers", "rusks", "crispbreads", "flatbreads", "wheat-tortillas", "sweet-pies"},
+    "burger_bun": {"hamburger-buns", "hot-dog-buns"},
+    "bar": {"bars", "cereal-bars"},
+    "salty_snack": {"crisps", "corn-chips", "chips-and-fries", "crackers", "crackers-appetizers", "puffed-salty-snacks"},
+    "pizza": {"pizzas", "pizzas-pies-and-quiches", "quiches", "savory-pies"},
+    "meal": {"meals-with-meat", "meals-with-fish", "pasta-dishes", "rice-dishes", "microwave-meals", "frozen-ready-made-meals", "canned-meals", "combination-meals", "savory-semolina-dishes", "poultry-meals", "beef-dishes"},
+    "prepared_salad": {"prepared-salads"},
+    "vegetable": {"fresh-vegetables", "canned-vegetables", "frozen-vegetables", "prepared-vegetables", "leaf-vegetables"},
+    "potato": {"mashed-potatoes", "potato-preparations", "frozen-fried-potatoes"},
+    "sauce": {"sauces", "tomato-sauces", "pasta-sauces", "meal-sauces", "pestos"},
+    "spread": {"sweet-spreads", "hazelnut-spreads", "chocolate-spreads", "nut-butters", "jams"},
     "plant_milk": {"plant-based-milk-alternatives", "plant-milks", "milk-substitutes"},
-    "soft_drink": {"fruit-based-beverages", "fruit-juices", "sodas", "iced-teas", "fruit-nectars", "syrups"},
+    "soft_drink": {"fruit-based-beverages", "fruit-juices", "sodas", "iced-teas", "fruit-nectars", "syrups", "energy-drinks", "kombuchas", "carbonated-drinks"},
+    "syrup": {"syrups", "flavoured-syrups"},
     "plant_yogurt": {"non-dairy-yogurts", "soy-milk-yogurts", "non-dairy-fermented-foods"},
     "compote": {"compotes", "apple-compotes", "fruit-purees"},
     "chocolate": {"chocolates", "chocolate-candies", "bonbons"},
+    "choc_rice_cake": {"puffed-rice-cakes-with-black-chocolate", "puffed-rice-cakes-with-milk-chocolate", "puffed-rice-cakes-with-chocolate"},
+    "rice_cake": {"puffed-cereal-cakes", "puffed-rice-cakes"},
     "cocoa_powder": {"cocoa-and-chocolate-powders", "instant-chocolate-powders", "cocoa-powders"},
-    "cheese": {"cheeses", "fresh-cheeses", "cream-cheeses"},
-    "meat_free": {"meat-alternatives", "meat-analogues"},
+    "dairy_dessert": {"dairy-desserts", "rice-puddings", "creamy-puddings", "skyrs", "yogurts"},
+    "cheese": {"cheeses", "fresh-cheeses", "cream-cheeses", "skyrs", "fromages-blancs-petit-suisses-and-skyr"},
+    "meat_free": {"meat-alternatives", "meat-analogues", "vegetarian-patties"},
+    "oil_olive": {"olive-oils"},
+    "oil": {"vegetable-oils"},
+    "rice_pudding": {"rice-puddings"},
 }
-_KIND_OF = {"en:" + tag: kind for kind, tags in _KINDS.items() for tag in tags}
+_KIND_OF: Dict[str, set] = {}
+for _kind, _tags in _KINDS.items():
+    for _t in _tags:
+        _KIND_OF.setdefault("en:" + _t, set()).add(_kind)
+# Being one of these outweighs what the two share: a brioche mix is tagged both "flours" and "brioches", but it does not replace a brioche.
+# Applied only when the other product says what it is.
+_STRICT = {"flour", "dough", "syrup", "burger_bun", "choc_rice_cake", "oil_olive", "rice_pudding"}
 # These decide alone: baby food is only an alternative to baby food, a sweet cappuccino mix only to another one, whatever else they share.
 _ALONE = ({"en:baby-foods", "en:baby-milks", "en:cereals-for-babies"}, {"en:powdered-cappucino", "en:cappuccino"})
+# Cooked pulses weigh two to three times the dry ones, so their prices per kilo cannot be compared.
+_PULSES = {"en:pulses", "en:lentils", "en:legumes"}
+_COOKED = {"en:canned-foods", "en:canned-legumes", "en:prepared-lentils", "en:microwave-meals", "en:meals"}
+
+
+def _kinds(tags: set) -> set:
+    return set().union(*(_KIND_OF[t] for t in tags if t in _KIND_OF))
 
 
 def different_kind(a: Dict[str, Any], b: Dict[str, Any]) -> bool:
@@ -80,10 +113,20 @@ def different_kind(a: Dict[str, Any], b: Dict[str, Any]) -> bool:
         return False
     if any(bool(ta & alone) != bool(tb & alone) for alone in _ALONE):
         return True
-    ka, kb = {_KIND_OF[t] for t in ta if t in _KIND_OF}, {_KIND_OF[t] for t in tb if t in _KIND_OF}
-    return bool(ka and kb and not ka & kb)
+    if ta & _PULSES and tb & _PULSES and bool(ta & _COOKED) != bool(tb & _COOKED):
+        return True
+    ka, kb = _kinds(ta), _kinds(tb)
+    return bool(ka and kb and (not ka & kb or (ka ^ kb) & _STRICT))
 
 
+def same_specific_tag(a: Dict[str, Any], b: Dict[str, Any]) -> bool:
+    """For a product the Mieux taxonomy could not place precisely: the candidate must carry one of its two most specific tags. "Ready meal" alone
+    offered fish fingers for falafels. A product without tags is not judged here."""
+    own = [t for t in (a.get("categories") or []) if t.startswith("en:")][-2:]
+    return not own or bool(set(own) & set(b.get("categories") or []))
+
+
+MIN_TAGGED = 5             # with this many tagged products of the type, untagged ones are not needed
 MISREAD_BAND = 8.0        # same band as webprice.PLAUSIBLE_BAND: further than this from the median of comparable products is a typing error, not a bargain
 MISREAD_MIN_POOL = 8      # fewer prices than this give no trustworthy median
 
@@ -124,6 +167,11 @@ def mieux_gate(off: Any, orig: Dict[str, Any], kept: List[Dict[str, Any]]) -> Op
               and not different_kind(orig, c)]
     own = {t for t in ([o.get("type")] + list(o.get("types") or [])) if t}   # "sliced smoked salmon" also counts plain "smoked salmon"
     exact = [c for c in in_cat if places[c["barcode"]]["type"] in own]
+    # Without a single tag only the name says what it is ("Traditional MIX TARTARE", a spice mix, led the list for Boursin): such a product
+    # is left out as soon as enough others say more.
+    tagged = [c for c in exact if c.get("categories")]
+    if len(tagged) >= MIN_TAGGED:
+        exact = tagged
     exact = [{**c, "mieux_match": "exact"} for c in exact]   # the Mieux type is the authority: main.py grades these as level 1
     if len(exact) >= MIN_SAME_MIEUX_TYPE:
         pool = exact
