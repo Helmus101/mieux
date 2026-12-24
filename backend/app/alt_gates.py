@@ -145,6 +145,21 @@ def mieux_gate(off: Any, orig: Dict[str, Any], kept: List[Dict[str, Any]]) -> Op
     return None
 
 
+def reachable_codes(off: Any, orig: Dict[str, Any], codes: List[str]) -> List[str]:
+    """The codes mieux_gate can still keep, decided from the stored placements alone, before any product is loaded. About 9 in 10 of the
+    ~1,000 retrieved candidates are another type; loading them was most of the cost of an answer. Only for a scanned product stored at a
+    specific type (level 3): there the gate keeps its own type and its siblings and nothing else. Otherwise every code is returned."""
+    fn, bc = getattr(off, "taxo_places", None), orig.get("barcode")
+    if fn is None or not bc or not codes:
+        return codes
+    places = fn(codes + [bc]) or {}
+    st = places.get(bc)
+    if not st or st.get("level") != 3 or not st.get("type") or not st.get("category"):
+        return codes
+    ok = {st["type"]} | set(siblings_of({st["type"]}))
+    return [c for c in codes if (pl := places.get(c)) and pl.get("level") == 3 and pl.get("category") == st["category"] and pl.get("type") in ok]
+
+
 def quality_floor(peers: List[Dict[str, Any]], orig_score: Optional[float] = None) -> List[Dict[str, Any]]:
     """No minimum quality score, and no exclusion for a missing one any more: a category can sit under any fixed number by nature
     (smoked salmon, saucisson are capped at 49 by salt), and raw meat and fish often have no nutrition data at all. The value ranking

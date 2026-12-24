@@ -2049,7 +2049,10 @@ def _index_pool(s: Session, uid: str, orig: Dict[str, Any], body: "AltReq", alle
     peers: List[Dict[str, Any]] = []
     prices: Dict[str, float] = {}
     points: Dict[str, Any] = {}
-    for p in _candidates_by_code(list(by_code)):
+    wanted = list(by_code)
+    if body.category_mode == "similar":
+        wanted = alt_gates.reachable_codes(app.state.off, orig, wanted)
+    for p in _candidates_by_code(wanted):
         row = by_code.get(p["barcode"])
         if row is None:
             continue
@@ -2073,9 +2076,25 @@ def _mieux_gate(orig: Dict[str, Any], kept: List[Dict[str, Any]]) -> Optional[Li
     return alt_gates.mieux_gate(app.state.off, orig, kept)
 
 
+_ALT_SLOTS = threading.BoundedSemaphore(int(os.getenv("ALT_SLOTS", "3")))
+ALT_WAIT_S = float(os.getenv("ALT_WAIT_S", "12"))
+
+
 @app.post("/v1/products/{barcode}/alternatives")
 @limiter.limit("180/minute")   # the scan card and the product page prefetch and the screen asks again; one mobile network address is shared by many people
 def alternatives(request: Request, background: BackgroundTasks, barcode: str, body: AltReq, uid: str = Depends(user), s: Session = Depends(get_db), lang: str = Depends(lang_of)):
+    """At most ALT_SLOTS of these run at once: they are pure computation on a small machine, and a rush of them starved the scores and the
+    health check, which took the whole API offline. The others wait their turn; past ALT_WAIT_S the app is told to ask again (it does, by itself)."""
+    s.commit()                       # give the database connection back while waiting
+    if not _ALT_SLOTS.acquire(timeout=ALT_WAIT_S):
+        raise HTTPException(503, "busy", headers={"Retry-After": "3"})
+    try:
+        return _alternatives(background, barcode, body, uid, s, lang)
+    finally:
+        _ALT_SLOTS.release()
+
+
+def _alternatives(background: BackgroundTasks, barcode: str, body: AltReq, uid: str, s: Session, lang: str):
     _SEARCH_DEADLINE.set(time.time() + 10)
     bad = [p for p in body.priorities if p not in engine.PRIORITIES]
     if bad:
