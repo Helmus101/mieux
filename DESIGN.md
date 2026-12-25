@@ -43,6 +43,11 @@ The scanner is the home screen. Its controls (photo, Ma liste, Profil) are a bot
 
 One + per card: on a weak product it adds the better option, on a good one the product itself. Never two save actions at once. The + becomes a check; the choice returns as "Votre choix" at the next scan. Ma liste is for ticking off: 56 px boxes, ticked lines go to the bottom, one button clears them.
 
+## Polish pass (2026-12-25)
+On an alternatives card nothing covers the photo but the Valeur badge: + is top right, the "not comparable" flag bottom right, and text never runs under either. Only the first brand of an Open Food Facts brand list is shown. Ma liste has a thin progress bar (decorative; the count is in words above it). Empty screens all use `EmptyState`. Profile opens on the shops, the one setting that changes results. Camera errors say what to do, never the browser's own message.
+
+Privacy wording: diet, allergies and scans are stored on the server under the session id. No screen may say they stay on the device.
+
 ## Rules
 - One dominant action per view.
 - No decorative imagery; product photos and the real example carry the page.

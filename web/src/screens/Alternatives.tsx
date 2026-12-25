@@ -210,15 +210,15 @@ export default function Alternatives() {
             <div className="aphoto">
               {e.product.imageUrl ? <img src={e.product.imageUrl} alt="" width={160} height={120} loading={i < 4 ? 'eager' : 'lazy'} decoding="async" /> : <span className="noimg" />}
                             {e.mv != null && <span className={'abadge ' + (e.mv >= 65 ? 'g' : e.mv >= 40 ? 'w' : 'b')} title={e.why}>{e.mv} {t('alt.valueShort')}</span>}
-              <button className="flagbtn" aria-label={t('sub.notComparable')} title={t('sub.notComparable')} onClick={async (ev) => { ev.stopPropagation(); try { await api.substitutionVerdict(barcode!, e.product.id, 'not_comparable'); haptic('warning'); setHidden((h) => [...h, e.product.id]); setNote(t('sub.thanks')); setTimeout(() => setNote(null), 2000); } catch { /* offline: keep it */ } }}>⚑</button>
             </div>
             {r.original?.id && <SwapButton className="acard-add" original={{ id: r.original.id, name: r.original.name }}
               product={{ ...e.product, score: e.q != null ? { total: Math.round(e.q), tone: e.product.score?.tone } : e.product.score, savedPrice: u ? { perKgCents: u.perUnitCents, liquid: u.unit === 'L', estimate: !!e.ps_web } : undefined }} />}
+            <button className="flagbtn" aria-label={t('sub.notComparable')} title={t('sub.notComparable')} onClick={async (ev) => { ev.stopPropagation(); try { await api.substitutionVerdict(barcode!, e.product.id, 'not_comparable'); haptic('warning'); setHidden((h) => [...h, e.product.id]); setNote(t('sub.thanks')); setTimeout(() => setNote(null), 2000); } catch { /* offline: keep it */ } }}><svg viewBox="0 0 24 24" aria-hidden><path d="M6 21V4h11l-2 4 2 4H6" /></svg></button>
             <div className="atext">
               <div className="atop">
                 <a className="aname" href={routes.product(e.product.id)} style={{ color: 'inherit' }} onClick={(ev) => { ev.preventDefault(); ev.stopPropagation(); open(); }}>{e.product.name}</a>
               </div>
-              <div className="abrand" title={cs.map(chainName).join(', ')}>{[e.q != null ? `${t('alt.quality')} ${Math.max(0, Math.min(100, Math.round(e.q)))}` : '', e.product.brand && !cs.some((id: string) => chainName(id).toLowerCase() === String(e.product.brand).toLowerCase()) ? e.product.brand : ''].filter(Boolean).join(' · ')}</div>
+              <div className="abrand" title={cs.map(chainName).join(', ')}>{[e.q != null ? `${t('alt.quality')} ${Math.max(0, Math.min(100, Math.round(e.q)))}` : '', String(e.product.brand ?? '').split(',')[0].trim()].filter(Boolean).join(' · ')}</div>
               <div className="aprice">
                 {u ? <b>{e.ps_web ? '~ ' : ''}{formatCents(u.perUnitCents)}<small> /{u.unit}</small></b>
                   : e.pack != null ? <b>{e.ps_web ? '~ ' : ''}{formatCents(e.pack)}</b> : <span className="mut sm">{t('alt.noPrice')}</span>}

@@ -29,6 +29,12 @@ export default function Profile() {
     <Screen>
       <NavBar />
       <LargeTitle>{t('profile.title')}</LargeTitle>
+      <Section title={t('shops.title')}>
+        <PartnerNote />
+        <Chips>{shown.map((c) => <Chip key={c.id} on={mine.includes(c.id)} onPress={() => p.toggleChain(c.id)}><span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><ChainLogo id={c.id} name={c.name} size={20} />{c.name}</span></Chip>)}
+          {shown.length < shops.length && <Chip onPress={() => setAllShops(true)}>{t('shops.more', { n: shops.length - shown.length })}</Chip>}</Chips>
+        <p className="mut sm">{mine.length ? t('shops.some', { n: mine.length }) : t('shops.none')}{mine.length > 0 && <> <a href="#" onClick={(e) => { e.preventDefault(); p.setChains([]); }}>{t('shops.clear')}</a></>}</p>
+      </Section>
       <Section title={t('simple.loc')}>
         <input value={p.name ?? ''} onChange={(e) => p.setName(e.target.value)} placeholder={t('about.namePh')} autoComplete="given-name" />
       </Section>
@@ -39,12 +45,6 @@ export default function Profile() {
         {COUNTRIES.length > 1 && <Segmented value={p.country ?? 'FR'} onChange={(k) => p.setCountry(k as Country)} options={COUNTRIES.map((c) => ({ key: c, label: t('country.' + c) }))} />}
         {p.country === 'US' && <p className="mut sm">{t('country.usNote')}</p>}
       </Section>}
-      <Section title={t('shops.title')}>
-        <PartnerNote />
-        <Chips>{shown.map((c) => <Chip key={c.id} on={mine.includes(c.id)} onPress={() => p.toggleChain(c.id)}><span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><ChainLogo id={c.id} name={c.name} size={20} />{c.name}</span></Chip>)}
-          {shown.length < shops.length && <Chip onPress={() => setAllShops(true)}>{t('shops.more', { n: shops.length - shown.length })}</Chip>}</Chips>
-        <p className="mut sm">{mine.length ? t('shops.some', { n: mine.length }) : t('shops.none')}{mine.length > 0 && <> · <a href="#" onClick={(e) => { e.preventDefault(); p.setChains([]); }}>{t('shops.clear')}</a></>}</p>
-      </Section>
       {SHOW_DIET && <>
       <Section title={t('profile.diet')}><Segmented value={p.diet} onChange={(k) => p.setDiet(k as 'omnivore' | 'vegetarian' | 'vegan')} options={(['omnivore', 'vegetarian', 'vegan'] as const).map((d) => ({ key: d, label: t('diets.' + d) }))} /></Section>
       <Section title={t('profile.restrictions')}><Chips>{['gluten', 'milk', 'peanuts', 'nuts'].map((a) => <Chip key={a} on={p.allergens.includes(a)} onPress={() => p.toggleAllergen(a)}>{t('diets.' + a)}</Chip>)}</Chips><p className="mut sm">{t('onboarding.allergyNote')}</p></Section>

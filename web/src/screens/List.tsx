@@ -2,7 +2,7 @@ import { t } from '@shared/i18n';
 import { useHistory, type ListEntry } from '@shared/stores';
 import { useState } from 'react';
 import { formatCents } from '@shared/utils/format';
-import { Screen, NavBar, LargeTitle, Button, Group, Cell, Confirm, haptic } from '../ui';
+import { Screen, NavBar, LargeTitle, Button, EmptyState, Group, Cell, Confirm, haptic } from '../ui';
 import { routes, useNav } from '../nav';
 import { PartnerNote } from '../partner';
 
@@ -35,10 +35,11 @@ export default function List() {
       <LargeTitle sub={saved.length ? (todo.length ? t('list.left', { n: todo.length }) : t('list.allDone')) : undefined}>{t('tabs.list')}</LargeTitle>
       <PartnerNote compact />
       {saved.length ? <>
+        <div className="shopbar" aria-hidden><i style={{ transform: `scaleX(${done.length / saved.length})` }} /></div>
         <div className="shoplist">{[...todo, ...done].map((s) => <Row key={s.id} s={s} />)}</div>
         {done.length ? <Button onPress={() => { haptic('tap'); clearDone(); }}>{t('list.clearDone', { n: done.length })}</Button> : <Button plain onPress={() => setAsk(true)}>{t('list.clear')}</Button>}
         <Confirm open={ask} onClose={() => setAsk(false)} onConfirm={clearSaved} title={t('list.clear')} action={t('common.delete')}>{t('list.clearConfirm')}</Confirm>
-      </> : <div className="empty"><p>{t('list.empty')}</p><Button primary onPress={() => go(routes.scan)}>{t('tabs.scan')}</Button></div>}
+      </> : <EmptyState compact icon="basket" title={t('list.emptyTitle')} actions={<Button primary onPress={() => go(routes.scan)}>{t('tabs.scan')}</Button>}>{t('list.empty')}</EmptyState>}
       <Group>
         <Cell chevron onPress={() => go(routes.history)}><b>{t('list.historyTool')}</b></Cell>
       </Group>

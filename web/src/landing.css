@@ -316,3 +316,4 @@ body:has(.landing){margin:0}   /* the landing does not load the app stylesheet: 
 .lp-flag svg{width:26px;height:26px;border-radius:50%;box-shadow:0 0 0 1px rgba(0,0,0,.15)}
 .lp-flag[aria-pressed="true"] svg{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--ink)}
 .lp-flag:focus-visible{outline:2px solid currentColor;outline-offset:-2px;border-radius:50%}
+.lp-trust{margin-top:12px}

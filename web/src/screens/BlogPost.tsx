@@ -25,7 +25,7 @@ const BASE_POSTS: Record<string, { title: string; content: string; date: string;
       <p><strong>2. Trois alternatives, trois façons de choisir.</strong> La moins chère, la meilleure en qualité et le meilleur rapport qualité-prix, avec la différence de prix et de note pour chacune.</p>
       <p><strong>3. La qualité des ingrédients compte.</strong> Une boisson zéro calorie n'est pas « propre » pour autant : sucre ajouté, édulcorants, colorants et ultra-transformation font baisser la note, et les calories ne comptent que pour moitié dans la partie nutrition.</p>
       <p><strong>4. Des additifs expliqués.</strong> Pour chaque additif : à quoi il sert, dans quels aliments on le trouve et la note santé, avec la source.</p>
-      <p><strong>5. Vos données restent chez vous.</strong> Vos scans, vos préférences et vos tickets sont stockés sur votre téléphone. Le compte ne garde que le nombre de vos scans.</p>
+      <p><strong>5. Vos données restent chez vous.</strong> Votre profil, votre liste et vos tickets sont stockés sur votre téléphone. Vos scans, votre régime et vos allergies sont aussi enregistrés sur notre serveur, sous un identifiant aléatoire.</p>
 
       <h2>Là où Yuka est plus fort</h2>
       <ul>
